@@ -17,8 +17,8 @@ export function TrainingProgressChart({
 }: TrainingProgressChartProps) {
   const chartData = trainingWeeks.map(week => ({
     week: `Week ${week.weekNumber}`,
-    completed: week.done ? 1 : 0,
-    inProgress: week.current ? 1 : 0,
+    completed: week.isCompleted ? 1 : 0,
+    inProgress: !week.isCompleted ? 1 : 0,
   }))
 
   return (

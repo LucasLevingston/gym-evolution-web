@@ -1,11 +1,25 @@
 'use client'
 
-import api from '@/lib/api'
-import { useUserStore } from '@/store/user-store'
-import { Feature, Plan } from '@/types/PlanType'
-import { useCallback, useState } from 'react'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 
+import api from '@/lib/api'
+import { useUserStore } from '@/store/user-store'
+import type { Feature, Plan } from '@/types/PlanType'
+
+// ---------------------------------------------------------------------------
+// Query keys
+// ---------------------------------------------------------------------------
+export const planKeys = {
+  all: ['plans'] as const,
+  byProfessional: (professionalId: string) =>
+    [...planKeys.all, 'professional', professionalId] as const,
+  detail: (id: string) => [...planKeys.all, id] as const,
+}
+
+// ---------------------------------------------------------------------------
+// DTOs (re-exported so consumers don't need to re-declare)
+// ---------------------------------------------------------------------------
 export interface CreatePlanDto {
   name: string
   description?: string
@@ -24,208 +38,93 @@ export interface UpdatePlanDto {
   isActive?: boolean
 }
 
-export const usePlans = () => {
-  const [isLoading, setIsLoading] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-  const { token, user } = useUserStore()
+// ---------------------------------------------------------------------------
+// Query hooks
+// ---------------------------------------------------------------------------
+export function usePlan(id: string) {
+  return useQuery({
+    queryKey: planKeys.detail(id),
+    queryFn: () => api.get<Plan>(`/plans/${id}`).then(r => r.data),
+    enabled: !!id,
+  })
+}
 
-  const createPlan = useCallback(
-    async (plan: CreatePlanDto): Promise<Plan> => {
-      try {
-        setIsLoading(true)
-        setError(null)
+export function usePlansByProfessional(professionalId: string) {
+  return useQuery({
+    queryKey: planKeys.byProfessional(professionalId),
+    queryFn: () =>
+      api
+        .get<Plan[]>(`/plans/professional/${professionalId}`)
+        .then(r => r.data),
+    enabled: !!professionalId,
+  })
+}
 
-        const { data } = await api.post(
-          '/plans',
-          { plan },
-          {
-            headers: {
-              Authorization: `Bearer ${token}`,
-            },
-          }
-        )
+/** Convenience hook: fetches plans for the currently logged-in professional. */
+export function useMyPlans() {
+  const { user } = useUserStore()
+  const userId = user?.id ?? ''
 
-        if (!data) {
-          throw new Error('Falha ao criar plano')
-        }
+  return useQuery({
+    queryKey: planKeys.byProfessional(userId),
+    queryFn: () =>
+      api.get<Plan[]>(`/plans/professional/${userId}`).then(r => r.data),
+    enabled: !!userId,
+  })
+}
 
-        toast.success('Plano criado com sucesso')
-        return data
-      } catch (err: any) {
-        const errorMessage =
-          err.response?.data?.message || 'Falha ao criar plano'
-        setError(errorMessage)
-        toast.error(errorMessage)
-        return err
-      } finally {
-        setIsLoading(false)
-      }
+// ---------------------------------------------------------------------------
+// Mutation hooks
+// ---------------------------------------------------------------------------
+export function useCreatePlan() {
+  const queryClient = useQueryClient()
+  return useMutation<Plan, Error, CreatePlanDto>({
+    mutationFn: plan => api.post<Plan>('/plans', { plan }).then(r => r.data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: planKeys.all })
+      toast.success('Plano criado com sucesso')
     },
-    [token]
-  )
-
-  const getPlanById = useCallback(
-    async (id: string): Promise<Plan | null> => {
-      try {
-        setIsLoading(true)
-        setError(null)
-
-        const response = await api.get(`/plans/${id}`, {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        })
-
-        if (!response.data) {
-          throw new Error('Plano não encontrado')
-        }
-
-        return response.data
-      } catch (err: any) {
-        const errorMessage =
-          err.response?.data?.message || 'Falha ao buscar plano'
-        setError(errorMessage)
-        return null
-      } finally {
-        setIsLoading(false)
-      }
+    onError: (err: unknown) => {
+      const message =
+        (err as { response?: { data?: { message?: string } } })?.response?.data
+          ?.message || 'Falha ao criar plano'
+      toast.error(message)
     },
-    [token]
-  )
+  })
+}
 
-  const getPlansByProfessionalId = useCallback(
-    async (professionalId: string): Promise<Plan[]> => {
-      try {
-        setIsLoading(true)
-        setError(null)
-        const response = await api.get(
-          `/plans/professional/${professionalId}`,
-          {
-            headers: {
-              Authorization: `Bearer ${token}`,
-            },
-          }
-        )
-
-        if (!response.data) {
-          throw new Error('Falha ao buscar planos')
-        }
-
-        return response.data
-      } catch (err: any) {
-        const errorMessage =
-          err.response?.data?.message || 'Falha ao buscar planos'
-        setError(errorMessage)
-        return []
-      } finally {
-        setIsLoading(false)
-      }
+export function useUpdatePlan() {
+  const queryClient = useQueryClient()
+  return useMutation<Plan, Error, { id: string; plan: UpdatePlanDto }>({
+    mutationFn: ({ id, plan }) =>
+      api.patch<Plan>(`/plans/${id}`, { plan }).then(r => r.data),
+    onSuccess: (_, { id }) => {
+      queryClient.invalidateQueries({ queryKey: planKeys.all })
+      queryClient.invalidateQueries({ queryKey: planKeys.detail(id) })
+      toast.success('Plano atualizado com sucesso')
     },
-    [token]
-  )
-
-  const getMyPlans = useCallback(async (): Promise<Plan[]> => {
-    if (!user?.id) return []
-
-    try {
-      setIsLoading(true)
-      setError(null)
-
-      const response = await api.get(`/plans/professional/${user.id}`, {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-      })
-
-      if (!response.data) {
-        throw new Error('Falha ao buscar planos')
-      }
-
-      return response.data
-    } catch (err: any) {
-      const errorMessage =
-        err.response?.data?.message || 'Falha ao buscar planos'
-      setError(errorMessage)
-      return []
-    } finally {
-      setIsLoading(false)
-    }
-  }, [token, user?.id])
-
-  const updatePlan = useCallback(
-    async (id: string, plan: UpdatePlanDto): Promise<Plan> => {
-      try {
-        setIsLoading(true)
-        setError(null)
-
-        const { data } = await api.patch(
-          `/plans/${id}`,
-          { plan },
-          {
-            headers: {
-              Authorization: `Bearer ${token}`,
-            },
-          }
-        )
-
-        if (!data) {
-          throw new Error('Falha ao atualizar plano')
-        }
-
-        toast.success('Plano atualizado com sucesso')
-        return data
-      } catch (err: any) {
-        const errorMessage =
-          err.response?.data?.message || 'Falha ao atualizar plano'
-        setError(errorMessage)
-        toast.error(errorMessage)
-        return err
-      } finally {
-        setIsLoading(false)
-      }
+    onError: (err: unknown) => {
+      const message =
+        (err as { response?: { data?: { message?: string } } })?.response?.data
+          ?.message || 'Falha ao atualizar plano'
+      toast.error(message)
     },
-    [token]
-  )
+  })
+}
 
-  const deactivatePlan = useCallback(
-    async (id: string): Promise<Plan | null> => {
-      try {
-        setIsLoading(true)
-        setError(null)
-
-        const response = await api.delete(`/plans/${id}`, {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        })
-
-        if (!response.data) {
-          throw new Error('Falha ao desativar plano')
-        }
-
-        toast.success('Plano desativado com sucesso')
-        return response.data
-      } catch (err: any) {
-        const errorMessage =
-          err.response?.data?.message || 'Falha ao desativar plano'
-        setError(errorMessage)
-        toast.error(errorMessage)
-        return null
-      } finally {
-        setIsLoading(false)
-      }
+export function useDeactivatePlan() {
+  const queryClient = useQueryClient()
+  return useMutation<Plan, Error, string>({
+    mutationFn: id => api.delete<Plan>(`/plans/${id}`).then(r => r.data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: planKeys.all })
+      toast.success('Plano desativado com sucesso')
     },
-    [token]
-  )
-
-  return {
-    isLoading,
-    error,
-    createPlan,
-    getPlanById,
-    getPlansByProfessionalId,
-    getMyPlans,
-    updatePlan,
-    deactivatePlan,
-  }
+    onError: (err: unknown) => {
+      const message =
+        (err as { response?: { data?: { message?: string } } })?.response?.data
+          ?.message || 'Falha ao desativar plano'
+      toast.error(message)
+    },
+  })
 }

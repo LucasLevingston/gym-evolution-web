@@ -7,20 +7,16 @@ import {
 } from '@/components/Container'
 import { TrainingWeekCard } from '@/components/training/training-week-card'
 import { Button } from '@/components/ui/button'
-import { usePurchases } from '@/hooks/purchase-hooks'
+import { usePurchase } from '@/hooks/purchase-hooks'
 import { useLocation } from '@/hooks/use-location'
 import { useNavigate } from '@/hooks/use-navigate'
 import { useUser } from '@/hooks/user-hooks'
 import { ClipboardIcon } from 'lucide-react'
-import { useEffect, useState } from 'react'
 
 export default function CreateTraining() {
   const navigate = useNavigate()
   const location = useLocation()
   const { user } = useUser()
-  const { getPurchaseById } = usePurchases()
-  const [clientName, setClientName] = useState('')
-  const [loading, setLoading] = useState(true)
 
   const searchParams = new URLSearchParams(location.search)
   const purchaseId = searchParams.get('purchaseId')
@@ -28,27 +24,8 @@ export default function CreateTraining() {
   const clientId = searchParams.get('clientId')
   const professionalId = searchParams.get('professionalId')
 
-  useEffect(() => {
-    const fetchPurchaseDetails = async () => {
-      if (purchaseId) {
-        try {
-          setLoading(true)
-          const purchase = await getPurchaseById(purchaseId)
-          if (purchase?.buyer.name) {
-            setClientName(purchase?.buyer?.name)
-          }
-        } catch (error) {
-          console.error('Error fetching purchase details:', error)
-        } finally {
-          setLoading(false)
-        }
-      } else {
-        setLoading(false)
-      }
-    }
-
-    fetchPurchaseDetails()
-  }, [purchaseId])
+  const { data: purchase, isPending: loading } = usePurchase(purchaseId ?? '')
+  const clientName = purchase?.buyer?.name ?? ''
 
   const initialData = {
     weekNumber: 1,

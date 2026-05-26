@@ -9,6 +9,21 @@ export const api = axios.create({
   timeout: 10000,
 })
 
+// Request interceptor to attach auth token from Zustand store
+api.interceptors.request.use(config => {
+  // Access store state directly (works outside React components)
+  const state = (
+    typeof window !== 'undefined'
+      ? JSON.parse(localStorage.getItem('user-storage') || '{}')
+      : {}
+  ) as { state?: { token?: string } }
+  const token = state?.state?.token
+  if (token) {
+    config.headers.Authorization = `Bearer ${token}`
+  }
+  return config
+})
+
 // Response interceptor to handle common errors
 api.interceptors.response.use(
   (response: AxiosResponse) => {

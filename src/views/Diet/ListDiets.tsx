@@ -15,21 +15,19 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
-import { useDiets } from '@/hooks/use-diets'
+import { useUpdateDiet } from '@/hooks/use-diets'
 import { useNavigate } from '@/hooks/use-navigate'
 import useUser from '@/hooks/user-hooks'
 import type { DietType } from '@/types/DietType'
 import { ClipboardIcon, Edit, Save } from 'lucide-react'
 import { useState } from 'react'
-import { toast } from 'sonner'
 
 export const ListDiets = () => {
   const { user } = useUser()
   const navigate = useNavigate()
-  const { updateDiet } = useDiets()
+  const updateDietMutation = useUpdateDiet()
   const [selectedDietId, setSelectedDietId] = useState<string | null>(null)
   const [isEditing, setIsEditing] = useState(false)
-  const [isSubmitting, setIsSubmitting] = useState(false)
   const [currentDiet, setCurrentDiet] = useState<DietType | null>(null)
 
   if (!user || !user.diets.length) {
@@ -73,6 +71,12 @@ export const ListDiets = () => {
     setIsEditing(!isEditing)
   }
 
+  const handleSave = () => {
+    if (!currentDiet) return
+    updateDietMutation.mutate(currentDiet)
+    setIsEditing(false)
+  }
+
   return (
     <>
       <ContainerHeader className="mb-6 flex items-center justify-between">
@@ -83,17 +87,17 @@ export const ListDiets = () => {
               <Button
                 variant="outline"
                 onClick={toggleEditMode}
-                disabled={isSubmitting}
+                disabled={updateDietMutation.isPending}
               >
                 Cancel
               </Button>
               <Button
                 onClick={handleSave}
-                disabled={isSubmitting}
+                disabled={updateDietMutation.isPending}
                 className="flex items-center gap-2"
               >
                 <Save className="h-4 w-4" />
-                {isSubmitting ? 'Saving...' : 'Save Changes'}
+                {updateDietMutation.isPending ? 'Saving...' : 'Save Changes'}
               </Button>
             </>
           ) : (
@@ -132,7 +136,10 @@ export const ListDiets = () => {
               <SelectContent>
                 {user.diets.map(diet => (
                   <SelectItem key={diet.id} value={diet.id!}>
-                    Week {diet.weekNumber} - {diet.createdAt}
+                    Week {diet.weekNumber} -{' '}
+                    {diet.createdAt
+                      ? new Date(diet.createdAt).toLocaleDateString()
+                      : ''}
                   </SelectItem>
                 ))}
               </SelectContent>

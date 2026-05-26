@@ -137,23 +137,23 @@ export default function PurchaseWorkflowCard({
       return feature.linkToResolve
     }
 
-    if (feature.isTrainingWeek) {
+    if (feature.type === 'TRAINING_WEEK') {
       return feature.trainingWeekId
         ? `/training/${feature.trainingWeekId}`
         : `/training/create?purchaseId=${id}&featureId=${feature.id}&clientId=${buyerId}&professionalId=${professionalId}`
     }
-    if (feature.isDiet) {
+    if (feature.type === 'DIET') {
       return feature.dietId
         ? `/diet/${feature.dietId}`
         : `/diet/create?purchaseId=${id}&featureId=${feature.id}&clientId=${buyerId}&professionalId=${professionalId}`
-    } else if (feature.isFeedback) {
+    } else if (feature.type === 'FEEDBACK') {
       const action = feature.feedback ? 'view' : 'create'
       return `/feedback/${action}?purchaseId=${id}&featureId=${feature.id}&clientId=${buyerId}&professionalId=${professionalId}`
-    } else if (feature.isConsultation) {
+    } else if (feature.type === 'CONSULTATION') {
       const action = feature.consultationMeetingId ? 'view' : 'schedule'
       const meetingId = feature.consultationMeetingId || 'new'
       return `/meeting/${action}/${meetingId}?purchaseId=${id}&featureId=${feature.id}&clientId=${buyerId}&professionalId=${professionalId}`
-    } else if (feature.isReturn) {
+    } else if (feature.type === 'RETURN') {
       const action = feature.returnMeetingId ? 'view' : 'schedule'
       const meetingId = feature.returnMeetingId || 'new'
       return `/meeting/${action}/${meetingId}?purchaseId=${id}&featureId=${feature.id}&clientId=${buyerId}&professionalId=${professionalId}`

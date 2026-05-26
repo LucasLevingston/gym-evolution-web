@@ -1,331 +1,202 @@
 'use client'
 
 import api from '@/lib/api'
-import { TrainingWeekFormData } from '@/schemas/trainingWeekSchema'
-import { useUserStore } from '@/store/user-store'
+import type { TrainingWeekFormData } from '@/schemas/trainingWeekSchema'
 import type { Professional, Task } from '@/types/ProfessionalType'
-import { ProfessionalSettings } from '@/types/userType'
-import { useState } from 'react'
+import type { ProfessionalSettings } from '@/types/userType'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { toast } from 'sonner'
 
-export const useProfessionals = () => {
-  const [isLoading, setIsLoading] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-  const { token } = useUserStore()
+// ---------------------------------------------------------------------------
+// Query keys
+// ---------------------------------------------------------------------------
+export const professionalKeys = {
+  all: ['professionals'] as const,
+  lists: () => [...professionalKeys.all, 'list'] as const,
+  nutritionists: () => [...professionalKeys.lists(), 'nutritionists'] as const,
+  trainers: () => [...professionalKeys.lists(), 'trainers'] as const,
+  detail: (id: string) => [...professionalKeys.all, id] as const,
+  clients: (id: string) => [...professionalKeys.all, id, 'clients'] as const,
+  tasks: (id: string) => [...professionalKeys.all, id, 'tasks'] as const,
+  metrics: (id: string, timeRange: string) =>
+    [...professionalKeys.all, id, 'metrics', timeRange] as const,
+}
 
-  const getNutritionists = async (): Promise<Professional[]> => {
-    try {
-      setIsLoading(true)
-      setError(null)
+// ---------------------------------------------------------------------------
+// Types
+// ---------------------------------------------------------------------------
+interface CreateTrainingForClientParams extends TrainingWeekFormData {
+  clientId: string
+  featureId: string
+  purchaseId: string
+  professionalId: string
+}
 
-      const { data } = await api.get('/professionals/nutritionists', {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-      })
+type CreateDietForClientParams = Record<string, unknown>
 
-      if (!data) {
-        throw new Error('Falha ao buscar nutricionistas')
-      }
+// ---------------------------------------------------------------------------
+// Query hooks
+// ---------------------------------------------------------------------------
+export function useNutritionists() {
+  return useQuery({
+    queryKey: professionalKeys.nutritionists(),
+    queryFn: () =>
+      api.get<Professional[]>('/professionals/nutritionists').then(r => r.data),
+  })
+}
 
-      return data
-    } catch (err: any) {
-      const errorMessage =
-        err.response?.data?.error || 'Falha ao buscar nutricionistas'
-      setError(errorMessage)
-      return []
-    } finally {
-      setIsLoading(false)
-    }
-  }
+export function useTrainers() {
+  return useQuery({
+    queryKey: professionalKeys.trainers(),
+    queryFn: () =>
+      api.get<Professional[]>('/professionals/trainers').then(r => r.data),
+  })
+}
 
-  const updateProfessionalSettings = async (
-    professionalSettings: ProfessionalSettings
-  ) => {
-    try {
-      setIsLoading(true)
-      setError(null)
+export function useProfessionals() {
+  return useQuery({
+    queryKey: professionalKeys.lists(),
+    queryFn: () =>
+      api.get<Professional[]>('/professionals/all').then(r => r.data),
+  })
+}
 
-      const { data } = await api.put(
-        `/professionals/${professionalSettings.userId}`,
-        { professionalSettings },
-        {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        }
-      )
+export function useProfessional(id: string) {
+  return useQuery({
+    queryKey: professionalKeys.detail(id),
+    queryFn: () =>
+      api.get<Professional>(`/professionals/${id}`).then(r => r.data),
+    enabled: !!id,
+  })
+}
 
-      return data
-    } catch (err: any) {
-      const errorMessage = err.response?.data?.message
-      setError(errorMessage)
-      return {
-        success: false,
-        message: errorMessage,
-      }
-    } finally {
-      setIsLoading(false)
-    }
-  }
-  const createProfessionalSettings = async (
-    professionalSettings: ProfessionalSettings
-  ) => {
-    try {
-      setIsLoading(true)
-      setError(null)
+export function useProfessionalClients(id: string) {
+  return useQuery({
+    queryKey: professionalKeys.clients(id),
+    queryFn: () =>
+      api.get(`/professionals/get-clients/${id}`).then(r => r.data),
+    enabled: !!id,
+  })
+}
 
-      const { data } = await api.post(
-        '/professionals',
-        { professionalSettings },
-        {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        }
-      )
+export function useProfessionalTasks(id: string) {
+  return useQuery({
+    queryKey: professionalKeys.tasks(id),
+    queryFn: () =>
+      api.get<Task[]>(`/professionals/${id}/tasks`).then(r => r.data),
+    enabled: !!id,
+  })
+}
 
-      return data
-    } catch (err: any) {
-      const errorMessage = err.response?.data?.message
-      setError(errorMessage)
-      return {
-        success: false,
-        message: errorMessage,
-      }
-    } finally {
-      setIsLoading(false)
-    }
-  }
+export function useProfessionalMetrics(id: string, timeRange: string) {
+  return useQuery({
+    queryKey: professionalKeys.metrics(id, timeRange),
+    queryFn: () =>
+      api
+        .get(`/professionals/${id}/metrics?timeRange=${timeRange}`)
+        .then(r => r.data),
+    enabled: !!id && !!timeRange,
+  })
+}
 
-  const registerProfessional = async (
-    formData: FormData
-  ): Promise<{ success: boolean; message: string }> => {
-    try {
-      setIsLoading(true)
-      setError(null)
+// ---------------------------------------------------------------------------
+// Mutation hooks
+// ---------------------------------------------------------------------------
+export function useRegisterProfessional() {
+  const queryClient = useQueryClient()
+  return useMutation<{ success: boolean; message: string }, Error, FormData>({
+    mutationFn: formData =>
+      api
+        .post('/professionals/register', formData, {
+          headers: { 'Content-Type': 'multipart/form-data' },
+        })
+        .then(r => ({
+          success: true,
+          message:
+            r.data.message || 'Cadastro profissional enviado com sucesso',
+        })),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: professionalKeys.all })
+    },
+    onError: (err: unknown) => {
+      const message =
+        (err as { response?: { data?: { message?: string } } })?.response?.data
+          ?.message || 'Falha ao enviar cadastro profissional'
+      toast.error(message)
+    },
+  })
+}
 
-      const { data } = await api.post('/professionals/register', formData, {
-        headers: {
-          'Content-Type': 'multipart/form-data',
-          Authorization: `Bearer ${token}`,
-        },
-      })
+export function useUpdateProfessionalSettings() {
+  const queryClient = useQueryClient()
+  return useMutation<unknown, Error, ProfessionalSettings>({
+    mutationFn: professionalSettings =>
+      api
+        .put(`/professionals/${professionalSettings.userId}`, {
+          professionalSettings,
+        })
+        .then(r => r.data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: professionalKeys.all })
+      toast.success('Configurações atualizadas com sucesso')
+    },
+    onError: (err: unknown) => {
+      const message =
+        (err as { response?: { data?: { message?: string } } })?.response?.data
+          ?.message || 'Falha ao atualizar configurações'
+      toast.error(message)
+    },
+  })
+}
 
-      return {
-        success: true,
-        message: data.message || 'Cadastro profissional enviado com sucesso',
-      }
-    } catch (err: any) {
-      const errorMessage =
-        err.response?.data?.message || 'Falha ao enviar cadastro profissional'
-      setError(errorMessage)
-      return {
-        success: false,
-        message: errorMessage,
-      }
-    } finally {
-      setIsLoading(false)
-    }
-  }
+export function useCreateProfessionalSettings() {
+  const queryClient = useQueryClient()
+  return useMutation<unknown, Error, ProfessionalSettings>({
+    mutationFn: professionalSettings =>
+      api.post('/professionals', { professionalSettings }).then(r => r.data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: professionalKeys.all })
+      toast.success('Configurações criadas com sucesso')
+    },
+    onError: (err: unknown) => {
+      const message =
+        (err as { response?: { data?: { message?: string } } })?.response?.data
+          ?.message || 'Falha ao criar configurações'
+      toast.error(message)
+    },
+  })
+}
 
-  const getClientsByProfessionalId = async (professionalId: string) => {
-    try {
-      setIsLoading(true)
-      setError(null)
+export function useApproveProfessional() {
+  const queryClient = useQueryClient()
+  return useMutation<unknown, Error, string>({
+    mutationFn: professionalId =>
+      api.get(`/professionals/approve/${professionalId}`).then(r => r.data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: professionalKeys.all })
+      toast.success('Profissional aprovado com sucesso')
+    },
+    onError: () => toast.error('Falha ao aprovar profissional'),
+  })
+}
 
-      const { data } = await api.get(
-        `/professionals/get-clients/${professionalId}`,
-        {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        }
-      )
+export function useRejectProfessional() {
+  const queryClient = useQueryClient()
+  return useMutation<unknown, Error, { id: string; reason: string }>({
+    mutationFn: ({ id, reason }) =>
+      api.post(`/professionals/reject/${id}`, { reason }).then(r => r.data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: professionalKeys.all })
+      toast.success('Profissional rejeitado com sucesso')
+    },
+    onError: () => toast.error('Falha ao rejeitar profissional'),
+  })
+}
 
-      if (!data) {
-        throw new Error('Falha ao buscar treinadores')
-      }
-
-      return data
-    } catch (err: any) {
-      const errorMessage =
-        err.response?.data?.error || 'Falha ao buscar treinadores'
-      setError(errorMessage)
-      return []
-    } finally {
-      setIsLoading(false)
-    }
-  }
-
-  const getTrainers = async (): Promise<Professional[]> => {
-    try {
-      setIsLoading(true)
-      setError(null)
-
-      const { data } = await api.get('/professionals/trainers', {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-      })
-
-      if (!data) {
-        throw new Error('Falha ao buscar treinadores')
-      }
-
-      return data
-    } catch (err: any) {
-      const errorMessage =
-        err.response?.data?.error || 'Falha ao buscar treinadores'
-      setError(errorMessage)
-      return []
-    } finally {
-      setIsLoading(false)
-    }
-  }
-
-  const getProfessionalById = async (
-    id: string
-  ): Promise<Professional | null> => {
-    try {
-      setIsLoading(true)
-      setError(null)
-
-      const { data } = await api.get(`/professionals/${id}`)
-
-      if (!data) {
-        throw new Error('Profissional não encontrado')
-      }
-
-      return data
-    } catch (err: any) {
-      const errorMessage =
-        err.response?.data?.error || 'Falha ao buscar profissional'
-      setError(errorMessage)
-      return null
-    } finally {
-      setIsLoading(false)
-    }
-  }
-
-  const getProfessionals = async () => {
-    try {
-      setIsLoading(true)
-      setError(null)
-
-      const { data } = await api.get('/professionals/all')
-
-      if (!data) {
-        throw new Error('Error on request of get professionals')
-      }
-
-      return data
-    } catch (err: any) {
-      const errorMessage = err.response?.data?.error
-      setError(errorMessage)
-      return null
-    } finally {
-      setIsLoading(false)
-    }
-  }
-
-  const approveProfessional = async (professionalId: string) => {
-    try {
-      setIsLoading(true)
-      setError(null)
-
-      const { data } = await api.get(
-        `/professionals/approve/${professionalId}`,
-        {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        }
-      )
-
-      if (!data) {
-        throw new Error('Error on request of get professionals')
-      }
-      return data
-    } catch (err: any) {
-      const errorMessage = err.response?.data?.error
-      setError(errorMessage)
-      return null
-    } finally {
-      setIsLoading(false)
-    }
-  }
-
-  const rejectProfessional = async (professionalId: string, reason: string) => {
-    try {
-      setIsLoading(true)
-      setError(null)
-
-      const { data } = await api.post(
-        `/professionals/reject/${professionalId}`,
-        {
-          reason,
-        },
-        {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        }
-      )
-
-      if (!data) {
-        throw new Error('Error on request of get professionals')
-      }
-      return data
-    } catch (err: any) {
-      const errorMessage = err.response?.data?.error
-      setError(errorMessage)
-      return null
-    } finally {
-      setIsLoading(false)
-    }
-  }
-
-  const getTasksByProfessionalId = async (
-    professionalId: string
-  ): Promise<Task[] | null> => {
-    try {
-      setIsLoading(true)
-      setError(null)
-
-      const { data } = await api.get(
-        `/professionals/${professionalId}/tasks`,
-
-        {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        }
-      )
-
-      if (!data) {
-        throw new Error('Error on request of get professionals')
-      }
-      return data
-    } catch (err: any) {
-      const errorMessage = err.response?.data?.error
-      setError(errorMessage)
-      return null
-    } finally {
-      setIsLoading(false)
-    }
-  }
-
-  interface CreateTrainingForClientParams extends TrainingWeekFormData {
-    clientId: string
-    featureId: string
-    purchaseId: string
-    professionalId: string
-  }
-  const createTrainingForClient = async (
-    newTrainingWeekData: CreateTrainingForClientParams
-  ) => {
-    setIsLoading(true)
-    try {
+export function useCreateTrainingForClient() {
+  const queryClient = useQueryClient()
+  return useMutation<unknown, Error, CreateTrainingForClientParams>({
+    mutationFn: newTrainingWeekData => {
       const formattedData = {
         weekNumber: newTrainingWeekData.weekNumber,
         startDate: newTrainingWeekData.startDate,
@@ -335,7 +206,7 @@ export const useProfessionals = () => {
         purchaseId: newTrainingWeekData.purchaseId,
         featureId: newTrainingWeekData.featureId,
         trainingDays: newTrainingWeekData.trainingDays.map(day => ({
-          muscleGroup: day.muscleGroup,
+          muscleGroups: day.muscleGroups,
           dayOfWeek: day.dayOfWeek,
           comments: day.comments,
           exercises: day.exercises.map(exercise => ({
@@ -347,97 +218,27 @@ export const useProfessionals = () => {
           })),
         })),
       }
+      return api
+        .post('/professionals/client/training', { trainingWeek: formattedData })
+        .then(r => r.data)
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: professionalKeys.all })
+    },
+    onError: () => toast.error('Falha ao criar treino para cliente'),
+  })
+}
 
-      const { data } = await api.post(
-        '/professionals/client/training',
-        { trainingWeek: formattedData },
-        {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        }
-      )
-      console.log(data)
-      return data
-    } catch (err: any) {
-      const errorMessage = err.response?.data?.error
-      setError(errorMessage)
-      return null
-    } finally {
-      setIsLoading(false)
-    }
-  }
-
-  interface CreateDietForClientParams {
-    clientId: string
-    featureId: string
-    purchaseId: string
-    professionalId: string
-  }
-
-  const createDietForClient = async (newDietData: any) => {
-    setIsLoading(true)
-    try {
-      const { data } = await api.post(
-        '/professionals/client/diet',
-        { diet: newDietData },
-        {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        }
-      )
-
-      return data
-    } catch (err: any) {
-      const errorMessage = err.response?.data?.error
-      setError(errorMessage)
-      return null
-    } finally {
-      setIsLoading(false)
-    }
-  }
-
-  const getMetricsByProfessionalId = async (
-    professionalId: string,
-    timeRange: string
-  ) => {
-    try {
-      const { data } = await api.get(
-        `/professionals/${professionalId}/metrics?timeRange=${timeRange}`,
-        {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        }
-      )
-      console.log(data)
-      return data
-    } catch (err: any) {
-      const errorMessage = err.response?.data?.error
-      setError(errorMessage)
-      return null
-    } finally {
-      setIsLoading(false)
-    }
-  }
-
-  return {
-    isLoading,
-    approveProfessional,
-    rejectProfessional,
-    registerProfessional,
-    error,
-    getNutritionists,
-    getProfessionals,
-    getTrainers,
-    getProfessionalById,
-    getClientsByProfessionalId,
-    getTasksByProfessionalId,
-    getMetricsByProfessionalId,
-    createTrainingForClient,
-    createDietForClient,
-    updateProfessionalSettings,
-    createProfessionalSettings,
-  }
+export function useCreateDietForClient() {
+  const queryClient = useQueryClient()
+  return useMutation<unknown, Error, CreateDietForClientParams>({
+    mutationFn: newDietData =>
+      api
+        .post('/professionals/client/diet', { diet: newDietData })
+        .then(r => r.data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: professionalKeys.all })
+    },
+    onError: () => toast.error('Falha ao criar dieta para cliente'),
+  })
 }

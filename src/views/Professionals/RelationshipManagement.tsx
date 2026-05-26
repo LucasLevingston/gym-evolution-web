@@ -2,14 +2,13 @@
 
 import { Clock, UserRound, XCircle } from 'lucide-react'
 import Link from 'next/link'
-import { useEffect, useState } from 'react'
 
 import {
   ContainerContent,
   ContainerHeader,
   ContainerTitle,
 } from '@/components/Container'
-import { useNotifications } from '@/components/notifications/NotificationProvider'
+import { useNotificationsContext } from '@/components/notifications/NotificationProvider'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import {
@@ -21,89 +20,32 @@ import {
   CardTitle,
 } from '@/components/ui/card'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import {
+  useRelationships,
+  useUpdateRelationship,
+} from '@/hooks/relationship-hooks'
 import useUser from '@/hooks/user-hooks'
 import { toast } from 'sonner'
 import LoadingSpinner from '../../components/LoadingSpinner'
 
-interface Relationship {
-  id: string
-  nutritionist?: {
-    id: string
-    name: string
-    email: string
-  } | null
-  trainer?: {
-    id: string
-    name: string
-    email: string
-  } | null
-  student?: {
-    id: string
-    name: string
-    email: string
-  } | null
-  status: 'PENDING' | 'ACCEPTED' | 'REJECTED'
-  createdAt: string
-}
-
 export default function RelationshipManagement() {
-  const [relationships, setRelationships] = useState<Relationship[]>([])
-  const [loading, setLoading] = useState(true)
-  const { user, getRelationships, updateRelationship } = useUser()
-  const { addNotification } = useNotifications()
-
-  useEffect(() => {
-    const fetchRelationships = async () => {
-      if (!user) return
-
-      try {
-        setLoading(true)
-        const data = await getRelationships(user.id)
-        setRelationships(data)
-
-        if (data.length > 0) {
-          const pendingCount = data.filter(
-            rel => rel.status === 'PENDING'
-          ).length
-          if (pendingCount > 0) {
-            addNotification({
-              title: 'Pending Requests',
-              message: `You have ${pendingCount} pending professional ${pendingCount === 1 ? 'request' : 'requests'}.`,
-              type: 'info',
-            })
-          }
-        }
-      } catch (error) {
-        console.error('Error fetching relationships:', error)
-        toast.error('Failed to load relationships')
-        addNotification({
-          title: 'Error',
-          message: 'Failed to load your professional relationships.',
-          type: 'error',
-        })
-      } finally {
-        setLoading(false)
-      }
-    }
-
-    fetchRelationships()
-  }, [user, getRelationships, addNotification])
+  const { user } = useUser()
+  const { addNotification } = useNotificationsContext()
+  const { data: relationships = [], isPending: loading } = useRelationships(
+    user?.id ?? ''
+  )
+  const updateRelationshipMutation = useUpdateRelationship()
 
   const handleUpdateStatus = async (
     relationshipId: string,
     status: 'ACCEPTED' | 'REJECTED'
   ) => {
     try {
-      await updateRelationship(relationshipId, { status })
-
-      // Update local state
-      setRelationships(prev =>
-        prev.map(rel => (rel.id === relationshipId ? { ...rel, status } : rel))
-      )
-
+      await updateRelationshipMutation.mutateAsync({
+        id: relationshipId,
+        data: { status },
+      })
       toast.success(`Request ${status.toLowerCase()}`)
-
-      // Add notification
       addNotification({
         title: status === 'ACCEPTED' ? 'Request Accepted' : 'Request Rejected',
         message:
@@ -134,17 +76,15 @@ export default function RelationshipManagement() {
 
   if (!user) {
     return (
-      <>
-        <div className="py-20 text-center">
-          <h2 className="text-2xl font-bold mb-4">Please Log In</h2>
-          <p className="text-muted-foreground mb-8">
-            You need to be logged in to view your relationships.
-          </p>
-          <Button asChild>
-            <Link href="/login">Log In</Link>
-          </Button>
-        </div>
-      </>
+      <div className="py-20 text-center">
+        <h2 className="text-2xl font-bold mb-4">Please Log In</h2>
+        <p className="text-muted-foreground mb-8">
+          You need to be logged in to view your relationships.
+        </p>
+        <Button asChild>
+          <Link href="/login">Log In</Link>
+        </Button>
+      </div>
     )
   }
 

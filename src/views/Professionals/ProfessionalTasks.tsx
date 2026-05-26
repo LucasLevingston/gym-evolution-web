@@ -7,7 +7,7 @@ import {
   Dumbbell,
   Utensils,
 } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -21,48 +21,18 @@ import {
 } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { useProfessionals } from '@/hooks/professional-hooks'
+import { useProfessionalTasks } from '@/hooks/professional-hooks'
 import { useNavigate } from '@/hooks/use-navigate'
 import useUser from '@/hooks/user-hooks'
-
-interface Task {
-  id: string
-  type: 'TRAINING' | 'DIET' | 'FEEDBACK' | 'CONSULTATION' | 'RETURN'
-  title: string
-  description: string
-  clientName: string
-  clientId: string
-  dueDate?: string
-  status: 'PENDING' | 'IN_PROGRESS' | 'COMPLETED'
-  purchaseId: string
-  featureId: string
-  linkToResolve?: string
-}
+import type { Task } from '@/types/ProfessionalType'
 
 export default function ProfessionalTasks() {
-  const [tasks, setTasks] = useState<Task[]>([])
-  const [loading, setLoading] = useState(true)
   const [activeTab, setActiveTab] = useState('pending')
-  const { getTasksByProfessionalId } = useProfessionals()
   const { user } = useUser()
   const navigate = useNavigate()
-
-  useEffect(() => {
-    const fetchTasks = async () => {
-      try {
-        if (!user?.id) return
-        const data = await getTasksByProfessionalId(user?.id)
-
-        setTasks(data)
-      } catch (error) {
-        console.error('Error fetching tasks:', error)
-      } finally {
-        setLoading(false)
-      }
-    }
-
-    fetchTasks()
-  }, [])
+  const { data: tasks = [], isPending: loading } = useProfessionalTasks(
+    user?.id ?? ''
+  )
 
   const filteredTasks =
     activeTab === 'all'

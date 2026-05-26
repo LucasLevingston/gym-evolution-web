@@ -46,6 +46,7 @@ import {
 import { useEffect, useState } from 'react'
 import {
   type AddMealItemFormValues,
+  type MealItemType as FormMealItemType,
   MealItemForm,
 } from './Forms/AddMealItemForm'
 
@@ -79,16 +80,18 @@ export function MealComponent({
     {}
   )
   const [customName, setCustomName] = useState<boolean>(
-    !DEFAULT_MEAL_NAMES.includes(initialMeal.name)
+    !DEFAULT_MEAL_NAMES.includes(initialMeal.name ?? '')
   )
-  const [tempMealName, setTempMealName] = useState<string>(initialMeal.name)
+  const [tempMealName, setTempMealName] = useState<string>(
+    initialMeal.name ?? ''
+  )
   const [tempHour, setTempHour] = useState<string>(initialMeal.hour || '12:00')
 
   // Update local state when props change
   useEffect(() => {
     setMeal(initialMeal)
-    setCustomName(!DEFAULT_MEAL_NAMES.includes(initialMeal.name))
-    setTempMealName(initialMeal.name)
+    setCustomName(!DEFAULT_MEAL_NAMES.includes(initialMeal.name ?? ''))
+    setTempMealName(initialMeal.name ?? '')
     setTempHour(initialMeal.hour || '12:00')
   }, [initialMeal])
 
@@ -125,7 +128,7 @@ export function MealComponent({
 
   const handleAddMealItem = (
     formValues: AddMealItemFormValues,
-    substitutions?: MealItemType[]
+    substitutions?: FormMealItemType[]
   ) => {
     const newItemId = `item-${Date.now()}`
     const calculatedCalories = calculateCalories(
@@ -137,22 +140,24 @@ export function MealComponent({
     const newItem: MealItemType = {
       id: newItemId,
       name: formValues.name,
-      quantity: formValues.quantity,
+      quantity: Number(formValues.quantity),
       quantityType: formValues.quantityType,
       calories: calculatedCalories,
       protein: formValues.protein,
       carbohydrates: formValues.carbohydrates,
       fat: formValues.fat,
       isCompleted: false,
-      substitutions:
-        substitutions?.map(sub => ({
-          ...sub,
-          id:
-            sub.id ||
-            `sub-${Date.now()}-${Math.random().toString(36).substring(2, 9)}`,
-          isSubstitution: true,
-          originalItemId: newItemId,
-        })) || [],
+      substitutions: (substitutions?.map(sub => ({
+        ...sub,
+        id:
+          sub.id ||
+          `sub-${Date.now()}-${Math.random().toString(36).substring(2, 9)}`,
+        name: sub.name ?? '',
+        quantity: Number(sub.quantity ?? 0),
+        quantityType: sub.quantityType ?? '',
+        isSubstitution: true,
+        originalItemId: newItemId,
+      })) || []) as MealItemType[],
     }
 
     const updatedMealItems = [...(meal.mealItems || []), newItem]
@@ -189,7 +194,7 @@ export function MealComponent({
   const handleUpdateMealItem = (
     itemId: string,
     formValues: AddMealItemFormValues,
-    substitutions?: MealItemType[]
+    substitutions?: FormMealItemType[]
   ) => {
     const calculatedCalories = calculateCalories(
       formValues.protein,
@@ -202,7 +207,7 @@ export function MealComponent({
         return {
           ...item,
           name: formValues.name,
-          quantity: formValues.quantity,
+          quantity: Number(formValues.quantity),
           quantityType: formValues.quantityType,
           calories: calculatedCalories,
           protein: formValues.protein,
@@ -282,7 +287,7 @@ export function MealComponent({
       item => item.id === originalItemId
     )
     const substitution = originalItem?.substitutions?.find(
-      sub => sub.id === substitutionId
+      (sub: MealItemType) => sub.id === substitutionId
     )
 
     if (!originalItem || !substitution) return
@@ -394,6 +399,7 @@ export function MealComponent({
       const updatedMeal = recalculateMealTotals()
       onUpdate?.(updatedMeal)
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [meal.mealItems])
 
   return (
@@ -707,7 +713,7 @@ export function MealComponent({
                         Substitution Options:
                       </div>
                       <div className="pl-2 space-y-2">
-                        {item.substitutions.map(sub => (
+                        {item.substitutions.map((sub: MealItemType) => (
                           <div
                             key={sub.id}
                             className="flex justify-between items-center p-2 bg-background rounded border"

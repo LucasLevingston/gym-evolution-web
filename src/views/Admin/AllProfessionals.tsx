@@ -27,7 +27,7 @@ import {
   XCircle,
   CircleXIcon as XCircle2,
 } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 
 import {
   Accordion,
@@ -83,7 +83,11 @@ import {
 } from '@/components/ui/table'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Textarea } from '@/components/ui/textarea'
-import { useProfessionals } from '@/hooks/professional-hooks'
+import {
+  useApproveProfessional,
+  useProfessionals,
+  useRejectProfessional,
+} from '@/hooks/professional-hooks'
 import { useToast } from '@/hooks/use-toast'
 import { Professional } from '@/types/ProfessionalType'
 
@@ -101,8 +105,9 @@ const getSpecialtiesArray = (
 }
 
 export default function AdminProfessionals() {
-  const [professionals, setProfessionals] = useState<Professional[]>([])
-  const [loading, setLoading] = useState(true)
+  const { data: professionals = [], isLoading: loading } = useProfessionals()
+  const approveMutation = useApproveProfessional()
+  const rejectMutation = useRejectProfessional()
   const [searchTerm, setSearchTerm] = useState('')
   const [selectedProfessional, setSelectedProfessional] =
     useState<Professional | null>(null)
@@ -120,35 +125,8 @@ export default function AdminProfessionals() {
   const [selectedRoles, setSelectedRoles] = useState<string[]>([])
   const [selectedStatuses, setSelectedStatuses] = useState<string[]>([])
   const [selectedSpecialties, setSelectedSpecialties] = useState<string[]>([])
-  const { getProfessionals, approveProfessional, rejectProfessional } =
-    useProfessionals()
 
   const { toast } = useToast()
-  console.log(professionals)
-  useEffect(() => {
-    fetchAllProfessionals()
-  }, [])
-
-  async function fetchAllProfessionals() {
-    try {
-      setLoading(true)
-      const data = await getProfessionals()
-      setProfessionals(data)
-    } catch (error) {
-      toast({
-        title: 'Error',
-        description: 'Failed to load professionals',
-        variant: 'destructive',
-      })
-      console.error(error)
-    } finally {
-      setLoading(false)
-    }
-  }
-
-  if (!professionals) {
-    return <></>
-  }
 
   // Fixed the flatMap issue by ensuring we're not trying to flatMap null values
   const allSpecialties = Array.from(
@@ -256,69 +234,58 @@ export default function AdminProfessionals() {
     setRejectionDialogOpen(true)
   }
 
-  const handleApprove = async () => {
+  const handleApprove = () => {
     if (!selectedProfessional) return
 
-    try {
-      setProcessingAction(true)
-      await approveProfessional(selectedProfessional.id)
-
-      // Update the professional in the local state
-      setProfessionals(prev =>
-        prev.map(p =>
-          p.id === selectedProfessional.id
-            ? { ...p, approvalStatus: 'APPROVED' }
-            : p
-        )
-      )
-
-      toast({
-        title: 'Professional Approved',
-        description: `${selectedProfessional.name} has been approved successfully.`,
-      })
-    } catch (error) {
-      toast({
-        title: 'Error',
-        description: 'Failed to approve professional',
-        variant: 'destructive',
-      })
-    } finally {
-      setProcessingAction(false)
-      setApprovalDialogOpen(false)
-    }
+    setProcessingAction(true)
+    approveMutation.mutate(selectedProfessional.id, {
+      onSuccess: () => {
+        toast({
+          title: 'Professional Approved',
+          description: `${selectedProfessional.name} has been approved successfully.`,
+        })
+      },
+      onError: () => {
+        toast({
+          title: 'Error',
+          description: 'Failed to approve professional',
+          variant: 'destructive',
+        })
+      },
+      onSettled: () => {
+        setProcessingAction(false)
+        setApprovalDialogOpen(false)
+      },
+    })
   }
 
-  const handleReject = async () => {
+  const handleReject = () => {
     if (!selectedProfessional || !rejectionReason.trim()) return
 
-    try {
-      setProcessingAction(true)
-      await rejectProfessional(selectedProfessional.id, rejectionReason)
-
-      // Update the professional in the local state
-      setProfessionals(prev =>
-        prev.map(p =>
-          p.id === selectedProfessional.id
-            ? { ...p, approvalStatus: 'REJECTED' }
-            : p
-        )
-      )
-
-      toast({
-        title: 'Professional Rejected',
-        description: `${selectedProfessional.name} has been rejected.`,
-      })
-    } catch (error) {
-      toast({
-        title: 'Error',
-        description: 'Failed to reject professional',
-        variant: 'destructive',
-      })
-    } finally {
-      setProcessingAction(false)
-      setRejectionReason('')
-      setRejectionDialogOpen(false)
-    }
+    setProcessingAction(true)
+    rejectMutation.mutate(
+      { id: selectedProfessional.id, reason: rejectionReason },
+      {
+        onSuccess: () => {
+          toast({
+            title: 'Professional Rejected',
+            description: `${selectedProfessional.name} has been rejected.`,
+          })
+        },
+        onError: () => {
+          toast({
+            title: 'Error',
+            description: 'Failed to reject professional',
+            variant: 'destructive',
+          })
+        },
+        onSettled: () => {
+          setProcessingAction(false)
+          setRejectionReason('')
+          setRejectionDialogOpen(false)
+        },
+      }
+    )
   }
 
   const getStatusBadge = (status: string) => {

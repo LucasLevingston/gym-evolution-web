@@ -48,6 +48,7 @@ export function RegisterWeightDialog() {
       }
 
       const newWeight: WeightType = {
+        id: '',
         weight: String(values.weight),
         bf: String(values.bf),
         date: new Date().toISOString(),

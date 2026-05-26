@@ -51,11 +51,10 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from '@/components/ui/tooltip'
-import { useProfessionals } from '@/hooks/professional-hooks'
-import { usePurchases } from '@/hooks/purchase-hooks'
+import { useProfessional } from '@/hooks/professional-hooks'
+import { usePurchase } from '@/hooks/purchase-hooks'
 import { useGoogleCalendar } from '@/hooks/use-google-calendar'
 import { useUserStore } from '@/store/user-store'
-import type { Purchase } from '@/types/PurchaseType'
 import type { ProfessionalSettings } from '@/types/userType'
 import { toast } from 'sonner'
 
@@ -80,8 +79,9 @@ export default function ScheduleMeeting() {
     getProfessionalAvailability,
     isLoading,
   } = useGoogleCalendar()
-  const { getPurchaseById } = usePurchases()
-  const [purchase, setPurchase] = useState<Purchase | null>()
+  const { data: purchase } = usePurchase(purchaseId ?? '')
+
+  const { data: professional } = useProfessional(purchase?.professionalId ?? '')
 
   const [professionalAvailability, setProfessionalAvailability] = useState<
     TimeSlot[] | null
@@ -103,28 +103,6 @@ export default function ScheduleMeeting() {
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [isGoogleConnected, setIsGoogleConnected] = useState(false)
 
-  const { getProfessionalById } = useProfessionals()
-
-  useEffect(() => {
-    const fetchPurchases = async () => {
-      if (!purchaseId) return
-
-      try {
-        const data = await getPurchaseById(purchaseId)
-        if (!data) {
-          toast.error('Erro ao carregar dados da compra')
-          return
-        }
-        setPurchase(data)
-      } catch (error) {
-        console.error('Error fetching purchase:', error)
-        toast.error('Erro ao carregar dados da compra')
-      }
-    }
-
-    fetchPurchases()
-  }, [purchaseId, getPurchaseById])
-
   useEffect(() => {
     const checkGoogleConnection = async () => {
       if (!user) return
@@ -142,27 +120,15 @@ export default function ScheduleMeeting() {
   }, [user, getUserCalendar])
 
   useEffect(() => {
-    const fetchProfessionalSettings = async () => {
-      if (!purchase?.professionalId) return
-
-      setSettingsLoading(true)
-      try {
-        const professional = await getProfessionalById(purchase.professionalId)
-        if (!professional?.professionalSettings)
-          throw new Error('Error on fetch professional settings')
-        setProfessionalSettings(professional?.professionalSettings)
-      } catch (error) {
-        console.error('Error fetching professional settings:', error)
-        toast.error('Erro ao carregar configurações do profissional')
-      } finally {
-        setSettingsLoading(false)
-      }
+    if (!professional) return
+    setSettingsLoading(true)
+    if (professional.ProfessionalSettings) {
+      setProfessionalSettings(professional.ProfessionalSettings)
+    } else {
+      toast.error('Erro ao carregar configurações do profissional')
     }
-
-    if (purchase?.professionalId) {
-      fetchProfessionalSettings()
-    }
-  }, [purchase, getProfessionalById])
+    setSettingsLoading(false)
+  }, [professional])
 
   const fetchAvailabilityForMonth = useCallback(
     async (month: Date) => {
@@ -184,10 +150,10 @@ export default function ScheduleMeeting() {
 
         const startDate = firstDayOfMonth.toISOString().split('T')[0]
 
-        const availability = await getProfessionalAvailability(
+        const availability = (await getProfessionalAvailability(
           purchase.professionalId,
           startDate
-        )
+        )) as TimeSlot[] | null
 
         if (availability) {
           setProfessionalAvailability(prev => {
@@ -223,10 +189,10 @@ export default function ScheduleMeeting() {
       try {
         const dateStr = format(date, 'yyyy-MM-dd')
 
-        const availability = await getProfessionalAvailability(
+        const availability = (await getProfessionalAvailability(
           purchase.professionalId,
           dateStr
-        )
+        )) as TimeSlot[] | null
 
         if (availability) {
           const hasAvailable = availability.some(slot => slot.available)
@@ -310,8 +276,8 @@ export default function ScheduleMeeting() {
     const meetingData = {
       title,
       description,
-      startTime: selectedTimeSlot.startTime,
-      endTime: selectedTimeSlot.endTime,
+      startTime: new Date(selectedTimeSlot.startTime),
+      endTime: new Date(selectedTimeSlot.endTime),
       professionalId: purchase.professionalId,
       professionalEmail: purchase.professional.email,
       studentId: user.id,
@@ -375,7 +341,7 @@ export default function ScheduleMeeting() {
   const isWorkDay = (date: Date): boolean => {
     if (!professionalSettings) return true
 
-    const workDays = professionalSettings.workDays
+    const workDays = (professionalSettings.workDays ?? '')
       .split(',')
       .map(day => Number.parseInt(day.trim()))
     return workDays.includes(date.getDay())
@@ -386,7 +352,7 @@ export default function ScheduleMeeting() {
 
     const maxAdvanceDate = addDays(
       new Date(),
-      professionalSettings.maxAdvanceBooking
+      professionalSettings.maxAdvanceBooking ?? 0
     )
     return date <= maxAdvanceDate
   }
@@ -528,7 +494,7 @@ export default function ScheduleMeeting() {
     )
   }
 
-  if (purchase.status !== 'SCHEDULEMEETING') {
+  if (purchase.status !== 'ACTIVE') {
     return (
       <>
         <Button variant="ghost" asChild className="mb-6">
@@ -644,7 +610,7 @@ export default function ScheduleMeeting() {
                 <div>
                   <h4 className="font-medium">Dias de Trabalho</h4>
                   <p className="text-sm text-muted-foreground">
-                    {professionalSettings.workDays
+                    {(professionalSettings.workDays ?? '')
                       .split(',')
                       .map(day => {
                         const dayNum = Number.parseInt(day.trim())
@@ -844,9 +810,9 @@ export default function ScheduleMeeting() {
                                     }
                                     aria-disabled={!day || !isClickable}
                                     aria-selected={
-                                      selectedDate &&
-                                      day &&
-                                      isSameDay(selectedDate, day)
+                                      selectedDate && day
+                                        ? isSameDay(selectedDate, day)
+                                        : undefined
                                     }
                                   >
                                     {day ? day.getDate() : ''}

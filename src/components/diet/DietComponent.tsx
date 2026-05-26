@@ -13,8 +13,8 @@ import {
 } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Progress } from '@/components/ui/progress'
-import { useProfessionals } from '@/hooks/professional-hooks'
-import { useDiets } from '@/hooks/use-diets'
+import { useCreateDietForClient } from '@/hooks/professional-hooks'
+import { useCreateDiet, useUpdateDiet } from '@/hooks/use-diets'
 import { useNavigate } from '@/hooks/use-navigate'
 import useUser from '@/hooks/user-hooks'
 import { calculateCalories } from '@/lib/utils/calculateCalories'
@@ -67,8 +67,9 @@ export function DietComponent({
   const { user } = useUser()
 
   const navigate = useNavigate()
-  const { createDiet, updateDiet } = useDiets()
-  const { createDietForClient } = useProfessionals()
+  const createDietMutation = useCreateDiet()
+  const updateDietMutation = useUpdateDiet()
+  const createDietForClientMutation = useCreateDietForClient()
   const searchParams = new URLSearchParams(location.search)
 
   const purchaseId = searchParams.get('purchaseId')
@@ -117,7 +118,7 @@ export function DietComponent({
   const mealsForDay = diet.meals?.filter(meal => meal.day === selectedDay) || []
 
   const sortedMeals = [...mealsForDay].sort((a, b) => {
-    return a.hour?.localeCompare(b.hour!)
+    return (a.hour ?? '').localeCompare(b.hour ?? '')
   })
 
   const totalCaloriesConsumed = sortedMeals.reduce((total, meal) => {
@@ -226,7 +227,7 @@ export function DietComponent({
     setIsLoading(true)
 
     try {
-      const dietData: any = {
+      const dietPayload = {
         weekNumber: diet.weekNumber,
         totalCalories: diet.totalCalories,
         totalProtein: diet.totalProtein,
@@ -249,21 +250,25 @@ export function DietComponent({
       }
 
       let result: DietType
-      console.log(isEditing)
       if (isEditing) {
-        result = await updateDiet({ ...dietData, id: diet.id })
+        result = await updateDietMutation.mutateAsync({
+          ...dietPayload,
+          id: diet.id,
+        } as Partial<DietType>)
         toast.success('Diet plan updated successfully!')
       } else if (isProfessionalMode) {
-        result = await createDietForClient({
-          ...dietData,
+        result = (await createDietForClientMutation.mutateAsync({
+          ...dietPayload,
           purchaseId,
           clientId,
           featureId,
           professionalId,
-        })
+        })) as DietType
         toast.success('Diet plan created successfully!')
       } else {
-        result = await createDiet(dietData)
+        result = await createDietMutation.mutateAsync(
+          dietPayload as Omit<DietType, 'id'>
+        )
         toast.success('Diet plan created successfully!')
       }
 

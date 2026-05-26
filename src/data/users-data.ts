@@ -234,15 +234,12 @@ const semanaDeTreino = [
     ],
   },
 ]
-const usersData: UserType[] = [
+const usersData = [
   {
     id: 'bc761c1e-18ef-41b3-8ff1-f02198145048',
-    nome: 'Lucas',
+    name: 'Lucas',
     email: 'lucas@example.com',
-    nascimento: '28102002',
-    senha: 'Teste123!',
-    pesoAtual: 96,
-    pesosAntigos: [{ peso: 96, data: '20210-05-01', bf: 25 }],
+    birthDate: '28102002',
     TreinoDaSemana: {
       semana: 1,
       diaDeTreino: [

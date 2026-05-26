@@ -46,23 +46,26 @@ import {
 } from '@/components/ui/select'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Textarea } from '@/components/ui/textarea'
-import { usePurchases } from '@/hooks/purchase-hooks'
+import {
+  useCancelPurchase,
+  useRetryPayment,
+  useUserPurchases,
+} from '@/hooks/purchase-hooks'
 import useUser from '@/hooks/user-hooks'
 import { formatDate } from '@/static'
 import type { Purchase } from '@/types/PurchaseType'
-import { toast } from 'sonner'
+import { useMemo } from 'react'
 
 export default function Purchases() {
-  const [purchases, setPurchases] = useState<Purchase[] | null>(null)
-  const [filteredPurchases, setFilteredPurchases] = useState<Purchase[] | null>(
-    null
-  )
   const [searchQuery, setSearchQuery] = useState('')
   const [statusFilter, setStatusFilter] = useState('all')
   const [sortBy, setSortBy] = useState('newest')
-  const [isLoading, setIsLoading] = useState(true)
   const { user } = useUser()
-  const { getUserPurchases, cancelPurchase, retryPayment } = usePurchases()
+  const { data: purchases = [], isPending: isLoading } = useUserPurchases(
+    user?.id ?? ''
+  )
+  const cancelMutation = useCancelPurchase()
+  const retryMutation = useRetryPayment()
 
   const [cancelDialogOpen, setCancelDialogOpen] = useState(false)
   const [purchaseToCancel, setPurchaseToCancel] = useState<string | null>(null)
@@ -74,29 +77,7 @@ export default function Purchases() {
   const [retryLoading, setRetryLoading] = useState(false)
   const [selectedPaymentMethod, setSelectedPaymentMethod] = useState('')
 
-  useEffect(() => {
-    const fetchPurchases = async () => {
-      if (!user) return
-
-      try {
-        setIsLoading(true)
-        const data = await getUserPurchases()
-        setPurchases(data)
-        setFilteredPurchases(data)
-      } catch (error) {
-        console.error('Error fetching purchases:', error)
-        toast.error('Falha ao carregar compras')
-      } finally {
-        setIsLoading(false)
-      }
-    }
-
-    fetchPurchases()
-  }, [user, getUserPurchases])
-
-  useEffect(() => {
-    if (!purchases) return
-
+  const filteredPurchases = useMemo(() => {
     let result = [...purchases]
 
     if (statusFilter !== 'all') {
@@ -129,7 +110,7 @@ export default function Purchases() {
       return 0
     })
 
-    setFilteredPurchases(result)
+    return result
   }, [purchases, searchQuery, statusFilter, sortBy])
 
   const openCancelDialog = (purchaseId: string) => {
@@ -142,20 +123,14 @@ export default function Purchases() {
     if (!purchaseToCancel || !cancelReason.trim()) return
 
     setCancelLoading(true)
-    const success = await cancelPurchase(purchaseToCancel, cancelReason)
-    setCancelLoading(false)
-
-    if (success) {
-      setPurchases(
-        prev =>
-          prev?.map(purchase =>
-            purchase.id === purchaseToCancel
-              ? { ...purchase, status: 'CANCELLED', cancelReason }
-              : purchase
-          ) || null
-      )
+    try {
+      await cancelMutation.mutateAsync({
+        id: purchaseToCancel,
+        reason: cancelReason,
+      })
       setCancelDialogOpen(false)
-      toast.success('Compra cancelada com sucesso')
+    } finally {
+      setCancelLoading(false)
     }
   }
 
@@ -165,7 +140,6 @@ export default function Purchases() {
   }
 
   const handleRetryPayment = async (purchase: Purchase) => {
-    console.log(purchase)
     if (!purchase) return
 
     setRetryLoading(true)
@@ -173,21 +147,18 @@ export default function Purchases() {
       const successUrl = `${window.location.origin}/purchase-success/${purchase.professionalId}/${purchase.planId}`
       const cancelUrl = `${window.location.origin}/purchase-cancel`
 
-      const result = await retryPayment(
-        purchase.id,
-        selectedPaymentMethod,
+      const result = await retryMutation.mutateAsync({
+        purchaseId: purchase.id,
+        paymentMethod: selectedPaymentMethod,
         successUrl,
-        cancelUrl
-      )
+        cancelUrl,
+      })
 
       if (result.paymentUrl) {
         window.location.href = result.paymentUrl
-      } else {
-        throw new Error('Falha ao processar pagamento')
       }
     } catch (error) {
       console.error('Error retrying payment:', error)
-      toast.error('Falha ao processar pagamento')
     } finally {
       setRetryLoading(false)
       setRetryDialogOpen(false)

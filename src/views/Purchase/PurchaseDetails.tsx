@@ -66,7 +66,11 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from '@/components/ui/tooltip'
-import { usePurchases } from '@/hooks/purchase-hooks'
+import {
+  useCancelPurchase,
+  usePurchase,
+  useRetryPayment,
+} from '@/hooks/purchase-hooks'
 import { useUser } from '@/hooks/user-hooks'
 import { checkIsProfessional } from '@/lib/utils/checkIsProfessional'
 import { getRelativeTime } from '@/lib/utils/relativeTime'
@@ -128,17 +132,19 @@ const getProfessionalActionNeeded = (status: string) => {
 export default function PurchaseDetails() {
   const { id } = useParams<{ id: string }>()
   const navigate = useNavigate()
-  const { getPurchaseById, cancelPurchase, retryPayment, isLoading } =
-    usePurchases()
   const { user } = useUser()
-  const [purchase, setPurchase] = useState<Purchase | null>(null)
+  const { data: purchase, isPending: isLoading } = usePurchase(id ?? '')
+  const cancelMutation = useCancelPurchase()
+  const retryMutation = useRetryPayment()
 
   const [cancelReason, setCancelReason] = useState('')
   const [cancelDialogOpen, setCancelDialogOpen] = useState(false)
   const [cancelLoading, setCancelLoading] = useState(false)
 
   const [retryDialogOpen, setRetryDialogOpen] = useState(false)
-  const [selectedPaymentMethod, setSelectedPaymentMethod] = useState('')
+  const [selectedPaymentMethod, setSelectedPaymentMethod] = useState(
+    purchase?.paymentMethod ?? 'credit_card'
+  )
   const [retryLoading, setRetryLoading] = useState(false)
 
   // Schedule meeting dialog state
@@ -152,22 +158,6 @@ export default function PurchaseDetails() {
     { start: string; end: string }[]
   >([])
   const [scheduleLoading, setScheduleLoading] = useState(false)
-
-  useEffect(() => {
-    const fetchPurchase = async () => {
-      if (!id) return
-      const data = await getPurchaseById(id)
-      console.log(data)
-      setPurchase(data)
-      if (data?.paymentMethod) {
-        setSelectedPaymentMethod(data.paymentMethod)
-      } else {
-        setSelectedPaymentMethod('credit_card')
-      }
-    }
-
-    fetchPurchase()
-  }, [id, getPurchaseById])
 
   // Fetch available time slots when date changes
   useEffect(() => {
@@ -198,14 +188,14 @@ export default function PurchaseDetails() {
     if (!purchase || !cancelReason.trim()) return
 
     setCancelLoading(true)
-    const success = await cancelPurchase(purchase.id, cancelReason)
-    setCancelLoading(false)
-
-    if (success) {
-      setPurchase(prev =>
-        prev ? { ...prev, paymentStatus: 'CANCELLED', cancelReason } : null
-      )
+    try {
+      await cancelMutation.mutateAsync({
+        id: purchase.id,
+        reason: cancelReason,
+      })
       setCancelDialogOpen(false)
+    } finally {
+      setCancelLoading(false)
     }
   }
 
@@ -217,17 +207,15 @@ export default function PurchaseDetails() {
       const successUrl = `${window.location.origin}/purchase-success/${purchase.professionalId}/${purchase.planId}`
       const cancelUrl = `${window.location.origin}/purchase-cancel`
 
-      const result = await retryPayment(
-        purchase.id,
-        selectedPaymentMethod,
+      const result = await retryMutation.mutateAsync({
+        purchaseId: purchase.id,
+        paymentMethod: selectedPaymentMethod,
         successUrl,
-        cancelUrl
-      )
+        cancelUrl,
+      })
 
       if (result.paymentUrl) {
         window.location.href = result.paymentUrl
-      } else {
-        throw new Error('Falha ao processar pagamento')
       }
     } catch (error) {
       console.error('Error retrying payment:', error)
@@ -288,9 +276,6 @@ export default function PurchaseDetails() {
       if (!statusResponse.ok) {
         throw new Error('Failed to update purchase status')
       }
-
-      // Update purchase in state
-      setPurchase(prev => (prev ? { ...prev, status: 'ACTIVE' } : null))
 
       setScheduleDialogOpen(false)
 

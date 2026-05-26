@@ -143,6 +143,11 @@ export interface Client {
   tasks: Task[]
   isActive: boolean
   latestPlanName?: string
+  sex?: string
+  currentWeight?: string
+  height?: string
+  currentBf?: string
+  birthDate?: string
 }
 
 export type HistoryType = {

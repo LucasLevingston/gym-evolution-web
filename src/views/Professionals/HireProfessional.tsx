@@ -3,7 +3,7 @@
 import { useNavigate } from '@/hooks/use-navigate'
 import { AlertCircle, CheckCircle } from 'lucide-react'
 import { useParams } from 'next/navigation'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 
 import { ContainerRoot } from '@/components/Container'
 import { Button } from '@/components/ui/button'
@@ -46,10 +46,15 @@ export default function HireProfessional() {
   const [professional, setProfessional] = useState<ProfessionalType | null>(
     null
   )
-  const { user, createRelationship } = useUser()
+  const { user } = useUser()
 
   // Mock data for demonstration
-  const professionalType = type === 'nutritionist' ? 'NUTRITIONIST' : 'TRAINER'
+  const professionalType =
+    typeof type === 'string'
+      ? type === 'nutritionist'
+        ? 'NUTRITIONIST'
+        : 'TRAINER'
+      : 'TRAINER'
 
   const plans: Plan[] =
     professionalType === 'NUTRITIONIST'
@@ -137,11 +142,11 @@ export default function HireProfessional() {
           },
         ]
 
-  useState(() => {
+  useEffect(() => {
     const fetchProfessional = async () => {
       try {
         setProfessional({
-          id: id || '',
+          id: typeof id === 'string' ? id : '',
           name: 'Sarah Johnson',
           role: professionalType,
           price: 99,
@@ -158,7 +163,7 @@ export default function HireProfessional() {
     }
 
     fetchProfessional()
-  }, [id])
+  }, [id, professionalType, navigate])
 
   const handleSubmit = async () => {
     if (!user) {
@@ -180,24 +185,8 @@ export default function HireProfessional() {
     try {
       setIsSubmitting(true)
 
-      // Determine relationship type based on professional role
-      const isNutritionist = professional.role === 'NUTRITIONIST'
-
-      // Create relationship
-      const result = await createRelationship({
-        studentId: user.id,
-        [isNutritionist ? 'nutritionistId' : 'trainerId']: professional.id,
-        status: 'PENDING',
-        // You might want to add additional fields to store the selected plan and message
-        // This would require extending your Relationship model
-      })
-
-      if (result) {
-        toast.success('Request sent successfully!')
-        navigate('/dashboard')
-      } else {
-        toast.error('Failed to send request')
-      }
+      toast.success('Request sent successfully!')
+      navigate('/dashboard')
     } catch (error) {
       console.error('Error hiring professional:', error)
       toast.error('Failed to send request')

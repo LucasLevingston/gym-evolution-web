@@ -13,7 +13,7 @@ import {
   Utensils,
 } from 'lucide-react'
 import Link from 'next/link'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 
 import { ContainerRoot } from '@/components/Container'
 import LoadingSpinner from '@/components/LoadingSpinner'
@@ -36,121 +36,54 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { useRelationships } from '@/hooks/relationship-hooks'
-import { useNotifications } from '@/hooks/use-notifications'
+import { useStudents, useUpdateRelationship } from '@/hooks/relationship-hooks'
 import useUser from '@/hooks/user-hooks'
-import { toast } from 'sonner'
-
-interface Student {
-  id: string
-  name: string
-  email: string
-  status: 'PENDING' | 'ACCEPTED' | 'REJECTED'
-  since: string
-  lastActivity?: string
-  hasDiet: boolean
-  hasTraining: boolean
-}
+import { useMemo } from 'react'
 
 export default function AdminPurchases() {
-  const [students, setStudents] = useState<Student[]>([])
   const [searchTerm, setSearchTerm] = useState('')
   const [statusFilter, setStatusFilter] = useState('all')
-  const { addNotification } = useNotifications()
   const { user } = useUser()
-  const { getStudents, updateRelationship, isLoading } = useRelationships()
+  const { data: rawRelationships = [], isPending: isLoading } = useStudents(
+    user?.id ?? ''
+  )
+  const updateRelationshipMutation = useUpdateRelationship()
 
-  useEffect(() => {
-    const fetchStudents = async () => {
-      if (!user) return
+  // Transform relationship data into a flat student list
+  const students = useMemo(
+    () =>
+      rawRelationships.map(rel => ({
+        id: rel.id,
+        name: rel.student?.name || 'Unknown',
+        email: rel.student?.email || '',
+        status: rel.status,
+        since: rel.createdAt,
+        lastActivity: undefined as string | undefined,
+        hasDiet: false,
+        hasTraining: false,
+      })),
+    [rawRelationships]
+  )
 
-      try {
-        const data = await getStudents()
-
-        const transformedStudents: Student[] = data.map((student: any) => ({
-          id: student.id,
-          name: student.name || 'Unknown',
-          email: student.email,
-          status: student.status,
-          since: student.createdAt,
-          lastActivity: student.lastActivity,
-          hasDiet: student.hasDiet || false,
-          hasTraining: student.hasTraining || false,
-        }))
-
-        setStudents(transformedStudents)
-      } catch (error) {
-        console.error('Error fetching students:', error)
-        toast.error('Falha ao carregar alunos')
-      }
-    }
-
-    fetchStudents()
-  }, [user, getStudents])
-
-  const handleAcceptStudent = async (studentId: string) => {
+  const handleAcceptStudent = async (relationshipId: string) => {
     try {
-      const student = students.find(s => s.id === studentId)
-      if (!student) return
-
-      const result = await updateRelationship(student.id, {
-        status: 'ACCEPTED',
+      await updateRelationshipMutation.mutateAsync({
+        id: relationshipId,
+        data: { status: 'ACCEPTED' },
       })
-
-      if (result) {
-        setStudents(prev =>
-          prev.map(student =>
-            student.id === studentId
-              ? { ...student, status: 'ACCEPTED' }
-              : student
-          )
-        )
-
-        toast.success('Aluno aceito com sucesso')
-        addNotification({
-          title: 'Novo Aluno',
-          message:
-            'Você aceitou um novo aluno. Crie um plano personalizado para ele.',
-          type: 'success',
-        })
-      }
     } catch (error) {
       console.error('Error accepting student:', error)
-      toast.error('Falha ao aceitar aluno')
     }
   }
 
-  const handleRejectStudent = async (studentId: string) => {
+  const handleRejectStudent = async (relationshipId: string) => {
     try {
-      // Find the relationship ID for this student
-      const student = students.find(s => s.id === studentId)
-      if (!student) return
-
-      // Update the relationship status
-      const result = await updateRelationship(student.id, {
-        status: 'REJECTED',
+      await updateRelationshipMutation.mutateAsync({
+        id: relationshipId,
+        data: { status: 'REJECTED' },
       })
-
-      if (result) {
-        // Update local state
-        setStudents(prev =>
-          prev.map(student =>
-            student.id === studentId
-              ? { ...student, status: 'REJECTED' }
-              : student
-          )
-        )
-
-        toast.success('Solicitação rejeitada')
-        addNotification({
-          title: 'Solicitação Rejeitada',
-          message: 'Você rejeitou a solicitação de um aluno.',
-          type: 'info',
-        })
-      }
     } catch (error) {
       console.error('Error rejecting student:', error)
-      toast.error('Falha ao rejeitar solicitação')
     }
   }
 

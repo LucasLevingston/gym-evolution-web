@@ -1,7 +1,7 @@
 'use client'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { AlertTriangle, Clock, Info, Save } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useEffect } from 'react'
 import { useForm } from 'react-hook-form'
 import { z } from 'zod'
 
@@ -42,7 +42,10 @@ import {
   TooltipTrigger,
 } from '@/components/ui/tooltip'
 
-import { useProfessionals } from '@/hooks/professional-hooks'
+import {
+  useCreateProfessionalSettings,
+  useUpdateProfessionalSettings,
+} from '@/hooks/professional-hooks'
 import useUser from '@/hooks/user-hooks'
 import { toast } from 'sonner'
 
@@ -66,10 +69,11 @@ const formSchema = z.object({
 type ProfessionalSettingsFormValues = z.infer<typeof formSchema>
 
 export default function ProfessionalSettings() {
-  const [isLoading, setIsLoading] = useState(false)
   const { user } = useUser()
-  const { updateProfessionalSettings, createProfessionalSettings } =
-    useProfessionals()
+  const updateSettingsMutation = useUpdateProfessionalSettings()
+  const createSettingsMutation = useCreateProfessionalSettings()
+  const isLoading =
+    updateSettingsMutation.isPending || createSettingsMutation.isPending
 
   const form = useForm<ProfessionalSettingsFormValues>({
     resolver: zodResolver(formSchema),
@@ -93,7 +97,7 @@ export default function ProfessionalSettings() {
         if (user.ProfessionalSettings) {
           const settings = user.ProfessionalSettings
 
-          const workDaysArray = settings.workDays.split(',')
+          const workDaysArray = (settings.workDays ?? '').split(',')
 
           form.reset({
             workStartHour: settings.workStartHour,
@@ -117,40 +121,22 @@ export default function ProfessionalSettings() {
   const onSubmit = async (data: ProfessionalSettingsFormValues) => {
     if (!user?.id) return
 
-    setIsLoading(true)
-    try {
-      // Convert workDays array to string for API
-      const apiData = {
-        userId: user.id,
-        workStartHour: data.workStartHour,
-        workEndHour: data.workEndHour,
-        appointmentDuration: data.appointmentDuration,
-        workDays: data.workDays.join(','),
-        timeZone: data.timeZone,
-        bufferBetweenSlots: data.bufferBetweenSlots,
-        maxAdvanceBooking: data.maxAdvanceBooking,
-        autoAcceptMeetings: data.autoAcceptMeetings,
-      }
+    const apiData = {
+      userId: user.id,
+      workStartHour: data.workStartHour,
+      workEndHour: data.workEndHour,
+      appointmentDuration: data.appointmentDuration,
+      workDays: data.workDays.join(','),
+      timeZone: data.timeZone,
+      bufferBetweenSlots: data.bufferBetweenSlots,
+      maxAdvanceBooking: data.maxAdvanceBooking,
+      autoAcceptMeetings: data.autoAcceptMeetings,
+    }
 
-      if (user.ProfessionalSettings) {
-        await updateProfessionalSettings(apiData)
-      } else {
-        await createProfessionalSettings(apiData)
-      }
-
-      toast.success(
-        user.ProfessionalSettings
-          ? 'Configurações atualizadas'
-          : 'Configurações criadas com sucesso'
-      )
-    } catch (error) {
-      toast.error(
-        user.ProfessionalSettings
-          ? 'Erro ao atualizar configurações'
-          : 'Erro ao criar configurações'
-      )
-    } finally {
-      setIsLoading(false)
+    if (user.ProfessionalSettings) {
+      updateSettingsMutation.mutate(apiData)
+    } else {
+      createSettingsMutation.mutate(apiData)
     }
   }
 

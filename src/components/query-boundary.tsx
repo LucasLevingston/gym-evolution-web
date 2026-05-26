@@ -15,11 +15,12 @@ interface QueryBoundaryProps {
 function DefaultError({
   error,
   resetErrorBoundary,
-}: { error: Error; resetErrorBoundary: () => void }) {
+}: { error: unknown; resetErrorBoundary: () => void }) {
+  const err = error instanceof Error ? error : new Error(String(error))
   return (
     <div className="flex flex-col items-center justify-center gap-4 p-8 text-center">
       <p className="text-destructive text-sm">
-        {error.message || 'Erro ao carregar dados'}
+        {err.message || 'Erro ao carregar dados'}
       </p>
       <CustomButton variant="outline" size="sm" onClick={resetErrorBoundary}>
         Tentar novamente

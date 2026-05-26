@@ -1,8 +1,12 @@
-import api from '@/lib/api'
-import { useEffect, useState } from 'react'
-import { toast } from 'sonner'
-import useUser from './user-hooks'
+'use client'
 
+import api from '@/lib/api'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { toast } from 'sonner'
+
+// ---------------------------------------------------------------------------
+// Types
+// ---------------------------------------------------------------------------
 interface ConnectionInfo {
   email: string
   name?: string
@@ -10,160 +14,118 @@ interface ConnectionInfo {
   expiresAt?: number
 }
 
-interface GoogleAuthState {
-  isConnected: boolean
-  isConnecting: boolean
-  connectionInfo: ConnectionInfo | null
-  error: string | null
+interface GoogleStatus {
+  connected: boolean
+  email?: string
+  name?: string
+  picture?: string
+  expiresAt?: number
 }
 
-export function useGoogleAuth() {
-  const [state, setState] = useState<GoogleAuthState>({
-    isConnected: false,
-    isConnecting: false,
-    connectionInfo: null,
-    error: null,
+// ---------------------------------------------------------------------------
+// Query keys
+// ---------------------------------------------------------------------------
+export const googleAuthKeys = {
+  all: ['google-auth'] as const,
+  status: () => [...googleAuthKeys.all, 'status'] as const,
+}
+
+// ---------------------------------------------------------------------------
+// Query hooks
+// ---------------------------------------------------------------------------
+export function useGoogleStatus() {
+  return useQuery({
+    queryKey: googleAuthKeys.status(),
+    queryFn: () => api.get<GoogleStatus>('/google/status').then(r => r.data),
+    retry: 1,
   })
-  const { token } = useUser()
+}
 
-  useEffect(() => {
-    checkConnectionStatus()
-  }, [])
-  const checkConnectionStatus = async () => {
-    try {
-      const { data } = await api.get('/google/status', {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-      })
-
-      if (data.connected) {
-        setState({
-          isConnected: true,
-          isConnecting: false,
-          connectionInfo: {
-            email: data.email,
-            name: data.name,
-            picture: data.picture,
-            expiresAt: data.expiresAt,
-          },
-          error: null,
-        })
-      } else {
-        setState({
-          isConnected: false,
-          isConnecting: false,
-          connectionInfo: null,
-          error: null,
-        })
-      }
-    } catch (error: any) {
-      toast.error(error.response.data.error)
-      setState(prev => ({
-        ...prev,
-        isConnected: false,
-        isConnecting: false,
-        error: 'Failed to check connection status',
-      }))
-    }
-  }
-
-  const connect = async () => {
-    setState(prev => ({ ...prev, isConnecting: true, error: null }))
-
-    try {
-      const { data } = await api.get('/auth/google', {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-      })
-
+// ---------------------------------------------------------------------------
+// Mutation hooks
+// ---------------------------------------------------------------------------
+export function useGoogleConnect() {
+  return useMutation<void, Error, void>({
+    mutationFn: async () => {
+      const { data } = await api.get<{ authUrl?: string; error?: string }>(
+        '/auth/google'
+      )
       if (!data.authUrl) {
         throw new Error(data.error || 'Failed to start Google authentication')
       }
-
       window.location.href = data.authUrl
-    } catch (error) {
-      console.error('Error starting Google authentication:', error)
-      setState(prev => ({
-        ...prev,
-        isConnecting: false,
-        error:
-          error instanceof Error
-            ? error.message
-            : 'Failed to connect to Google',
-      }))
-    }
-  }
+    },
+    onError: (err: unknown) => {
+      const message =
+        err instanceof Error ? err.message : 'Failed to connect to Google'
+      toast.error(message)
+    },
+  })
+}
 
-  const refreshToken = async (code: string) => {
-    setState(prev => ({ ...prev, isConnecting: true, error: null }))
+export function useGoogleDisconnect() {
+  const queryClient = useQueryClient()
+  return useMutation<void, Error, void>({
+    mutationFn: () => api.post('/google/disconnect').then(r => r.data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: googleAuthKeys.status() })
+      toast.success('Desconectado do Google com sucesso')
+    },
+    onError: (err: unknown) => {
+      const message =
+        err instanceof Error ? err.message : 'Failed to disconnect from Google'
+      toast.error(message)
+    },
+  })
+}
 
-    try {
-      const { data } = await api.post('/google/token', { code })
+export function useGoogleRefreshToken() {
+  const queryClient = useQueryClient()
+  return useMutation<ConnectionInfo, Error, string>({
+    mutationFn: (code: string) =>
+      api.post<ConnectionInfo>('/google/token', { code }).then(r => r.data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: googleAuthKeys.status() })
+    },
+    onError: (err: unknown) => {
+      const message =
+        err instanceof Error ? err.message : 'Failed to connect to Google'
+      toast.error(message)
+    },
+  })
+}
 
-      if (!data) {
-        throw new Error('Failed to exchange code for tokens')
-      }
+// ---------------------------------------------------------------------------
+// Composed hook (keeps the existing component API surface)
+// ---------------------------------------------------------------------------
+export function useGoogleAuth() {
+  const statusQuery = useGoogleStatus()
+  const connectMutation = useGoogleConnect()
+  const disconnectMutation = useGoogleDisconnect()
+  const refreshTokenMutation = useGoogleRefreshToken()
 
-      setState({
-        isConnected: true,
-        isConnecting: false,
-        connectionInfo: {
-          email: data.email,
-          name: data.name,
-          picture: data.picture,
-          expiresAt: data.expiresAt,
-        },
-        error: null,
-      })
+  const status = statusQuery.data
 
-      return data
-    } catch (error) {
-      console.error('Error exchanging code for tokens:', error)
-      setState(prev => ({
-        ...prev,
-        isConnecting: false,
-        error:
-          error instanceof Error
-            ? error.message
-            : 'Failed to connect to Google',
-      }))
-      throw error
-    }
-  }
-
-  const disconnect = async () => {
-    try {
-      await api.post('/google/disconnect')
-
-      setState({
-        isConnected: false,
-        isConnecting: false,
-        connectionInfo: null,
-        error: null,
-      })
-    } catch (error) {
-      console.error('Error disconnecting from Google:', error)
-      setState(prev => ({
-        ...prev,
-        error:
-          error instanceof Error
-            ? error.message
-            : 'Failed to disconnect from Google',
-      }))
-      throw error
-    }
-  }
+  const isConnected = status?.connected ?? false
+  const isConnecting = connectMutation.isPending
+  const connectionInfo: ConnectionInfo | null =
+    isConnected && status
+      ? {
+          email: status.email ?? '',
+          name: status.name,
+          picture: status.picture,
+          expiresAt: status.expiresAt,
+        }
+      : null
 
   return {
-    isConnected: state.isConnected,
-    isConnecting: state.isConnecting,
-    connectionInfo: state.connectionInfo,
-    error: state.error,
-    connect,
-    disconnect,
-    refreshToken,
-    checkConnectionStatus,
+    isConnected,
+    isConnecting,
+    connectionInfo,
+    error: statusQuery.error?.message ?? connectMutation.error?.message ?? null,
+    connect: () => connectMutation.mutateAsync(),
+    disconnect: () => disconnectMutation.mutateAsync(),
+    refreshToken: (code: string) => refreshTokenMutation.mutateAsync(code),
+    checkConnectionStatus: () => statusQuery.refetch(),
   }
 }

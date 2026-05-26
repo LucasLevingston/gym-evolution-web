@@ -136,7 +136,9 @@ export function TrainingSidebar({
               <ListChecks className="h-4 w-4 text-muted-foreground" />
               <span className="text-sm">
                 {activeDayIndex !== null &&
-                  trainingWeek.trainingDays[activeDayIndex]?.muscleGroup}
+                  trainingWeek.trainingDays[activeDayIndex]?.muscleGroups?.join(
+                    ', '
+                  )}
               </span>
             </div>
 
@@ -174,7 +176,7 @@ export function TrainingSidebar({
                       {todayTrainingDay.dayOfWeek}
                     </span>
                     <span className="text-xs text-muted-foreground">
-                      {todayTrainingDay.muscleGroup}
+                      {todayTrainingDay.muscleGroups?.join(', ')}
                     </span>
                   </div>
 
@@ -209,7 +211,7 @@ export function TrainingSidebar({
                           {day.dayOfWeek}
                         </span>
                         <span className="text-xs text-muted-foreground">
-                          {day.dayOfWeek} - {day.muscleGroup}
+                          {day.dayOfWeek} - {day.muscleGroups?.join(', ')}
                         </span>
                       </div>
                       {!isCreating && (

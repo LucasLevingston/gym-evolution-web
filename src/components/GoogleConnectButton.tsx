@@ -8,7 +8,7 @@ import { toast } from 'sonner'
 
 interface GoogleConnectButtonProps extends ButtonProps {
   onSuccess?: () => void
-  onError?: (error: string) => void
+  onGoogleError?: (error: string) => void
   variant?:
     | 'default'
     | 'outline'
@@ -21,7 +21,7 @@ interface GoogleConnectButtonProps extends ButtonProps {
 
 export function GoogleConnectButton({
   onSuccess,
-  onError,
+  onGoogleError,
   variant = 'default',
   size = 'default',
   className,
@@ -38,7 +38,7 @@ export function GoogleConnectButton({
       const errorMessage =
         error instanceof Error ? error.message : 'Failed to connect to Google'
       toast.error(errorMessage)
-      onError?.(errorMessage)
+      onGoogleError?.(errorMessage)
     }
   }
 
@@ -54,7 +54,7 @@ export function GoogleConnectButton({
           ? error.message
           : 'Failed to disconnect from Google'
       toast.error(errorMessage)
-      onError?.(errorMessage)
+      onGoogleError?.(errorMessage)
     } finally {
       setIsDisconnecting(false)
     }

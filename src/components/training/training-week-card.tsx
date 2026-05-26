@@ -46,8 +46,14 @@ import {
 } from '@/components/ui/select'
 import { Separator } from '@/components/ui/separator'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { useProfessionals } from '@/hooks/professional-hooks'
-import { useTraining } from '@/hooks/training-hooks'
+import { useCreateTrainingForClient } from '@/hooks/professional-hooks'
+import {
+  isCurrentWeek,
+  useCreateTraining,
+  useDeleteTraining,
+  useTrainingWeeks,
+  useUpdateTraining,
+} from '@/hooks/training-hooks'
 import { useNavigate } from '@/hooks/use-navigate'
 import useUser from '@/hooks/user-hooks'
 import { cn } from '@/lib/utils'
@@ -98,15 +104,11 @@ export function TrainingWeekCard({
     TrainingWeekFormData[]
   >([])
   const { user } = useUser()
-  const {
-    updateTraining,
-    createTraining,
-    deleteTraining,
-    getAllTrainingWeeks,
-    isCurrentWeek,
-    getTrainingWeek,
-  } = useTraining()
-  const { createTrainingForClient } = useProfessionals()
+  const { mutateAsync: createTraining } = useCreateTraining()
+  const { mutateAsync: updateTraining } = useUpdateTraining()
+  const { mutateAsync: deleteTraining } = useDeleteTraining()
+  const { data: trainingWeeksData = [] } = useTrainingWeeks()
+  const { mutateAsync: createTrainingForClient } = useCreateTrainingForClient()
   const navigate = useNavigate()
 
   const searchParams = new URLSearchParams(location.search)
@@ -157,18 +159,9 @@ export function TrainingWeekCard({
 
   useEffect(() => {
     if (isCreating) {
-      const loadTrainingWeeks = async () => {
-        try {
-          const weeks = await getAllTrainingWeeks()
-          setExistingTrainingWeeks(weeks)
-        } catch (error) {
-          console.error('Failed to load training weeks', error)
-        }
-      }
-
-      loadTrainingWeeks()
+      setExistingTrainingWeeks(trainingWeeksData as TrainingWeekFormData[])
     }
-  }, [isCreating, getAllTrainingWeeks])
+  }, [isCreating, trainingWeeksData])
 
   const stats = {
     totalDays: trainingDays.length,
@@ -312,7 +305,8 @@ export function TrainingWeekCard({
     if (!templateId) return
 
     try {
-      const template = await getTrainingWeek(templateId)
+      const template = trainingWeeksData.find(w => w.id === templateId)
+      if (!template) throw new Error('Template not found')
 
       const currentStartDate = form.getValues().startDate
       const currentEndDate =

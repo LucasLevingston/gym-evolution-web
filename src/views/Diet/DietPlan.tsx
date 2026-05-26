@@ -10,52 +10,32 @@ import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
-import { useDiets } from '@/hooks/use-diets'
+import { useDiet, useDiets } from '@/hooks/use-diets'
 import { useNavigate } from '@/hooks/use-navigate'
 import useUser from '@/hooks/user-hooks'
-import type { DietType } from '@/types/DietType'
 import { AlertCircle, ArrowLeft, PlusCircleIcon } from 'lucide-react'
 import { useParams } from 'next/navigation'
-import { useEffect, useState } from 'react'
 
 export default function DietPlan() {
-  const { id } = useParams<{ id: string }>()
+  const { id, dietId } = useParams<{ id: string; dietId: string }>()
   const navigate = useNavigate()
-  const { getDiet } = useDiets()
   const { user } = useUser()
-  const [diet, setDiet] = useState<DietType | null>(null)
 
-  const [error, setError] = useState<string | null>(null)
-  const [isLoading, setIsLoading] = useState(true)
-  const { dietId } = useParams()
+  const { data: fetchedDiet, isPending: dietLoading } = useDiet(
+    typeof dietId === 'string' ? dietId : ''
+  )
 
-  useEffect(() => {
-    const fetchDiet = async () => {
-      if (dietId) {
-        const data = await getDiet(dietId)
-        setDiet(data)
+  // Fallback: find diet in user's diets list when no dietId param
+  const { isPending: dietsLoading } = useDiets()
+  const userDiet = user?.diets
+    ? id
+      ? user.diets.find(d => d.id === id)
+      : user.diets[user.diets.length - 1]
+    : undefined
 
-        return
-      }
-
-      if (user?.diets && user.diets.length > 0) {
-        const dietToLoad = id
-          ? user.diets.find(d => d.id === id)
-          : user.diets[user.diets.length - 1]
-
-        if (dietToLoad) {
-          setDiet(dietToLoad)
-        } else {
-          setError('Diet plan not found')
-        }
-      } else {
-        setError('No diet plans available')
-      }
-    }
-
-    fetchDiet()
-    setIsLoading(false)
-  }, [user, id])
+  const diet = dietId ? fetchedDiet : (userDiet ?? null)
+  const isLoading = dietId ? dietLoading : dietsLoading
+  const error = !isLoading && !diet ? 'Diet plan not found' : null
 
   if (isLoading) {
     return (

@@ -1330,7 +1330,7 @@ export default function Home() {
           </p>
           <Button asChild size="lg">
             <Link
-              to={
+              href={
                 user
                   ? isProfessional
                     ? '/professional/clients'

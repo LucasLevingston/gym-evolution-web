@@ -1,11 +1,12 @@
 'use client'
 
 import api from '@/lib/api'
-import { useUserStore } from '@/store/user-store'
-import { useCallback, useState } from 'react'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
-import { useNotifications } from './use-notifications'
 
+// ---------------------------------------------------------------------------
+// Types
+// ---------------------------------------------------------------------------
 export interface Relationship {
   id: string
   nutritionist?: {
@@ -38,188 +39,91 @@ export interface UpdateRelationshipDto {
   status: 'PENDING' | 'ACCEPTED' | 'REJECTED'
 }
 
-export const useRelationships = () => {
-  const [isLoading, setIsLoading] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-  const { user, token } = useUserStore()
-  const { addNotification } = useNotifications()
+// ---------------------------------------------------------------------------
+// Query keys
+// ---------------------------------------------------------------------------
+export const relationshipKeys = {
+  all: ['relationships'] as const,
+  byUser: (userId: string) =>
+    [...relationshipKeys.all, 'user', userId] as const,
+  detail: (id: string) => [...relationshipKeys.all, id] as const,
+  students: (professionalId: string) =>
+    [...relationshipKeys.all, 'students', professionalId] as const,
+}
 
-  const getRelationships = useCallback(
-    async (userId: string): Promise<Relationship[]> => {
-      try {
-        setIsLoading(true)
-        setError(null)
+// ---------------------------------------------------------------------------
+// Query hooks
+// ---------------------------------------------------------------------------
+export function useRelationships(userId: string) {
+  return useQuery({
+    queryKey: relationshipKeys.byUser(userId),
+    queryFn: () =>
+      api
+        .get<Relationship[]>(`/relationships?userId=${userId}`)
+        .then(r => r.data),
+    enabled: !!userId,
+  })
+}
 
-        const response = await api.get(`/relationships?userId=${userId}`, {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        })
+export function useRelationship(id: string) {
+  return useQuery({
+    queryKey: relationshipKeys.detail(id),
+    queryFn: () =>
+      api.get<Relationship>(`/relationships/${id}`).then(r => r.data),
+    enabled: !!id,
+  })
+}
 
-        if (!response.data) {
-          throw new Error('Falha ao buscar relacionamentos')
-        }
+export function useStudents(professionalId: string) {
+  return useQuery({
+    queryKey: relationshipKeys.students(professionalId),
+    queryFn: () =>
+      api
+        .get<Relationship[]>(
+          `/relationships/students?professionalId=${professionalId}`
+        )
+        .then(r => r.data),
+    enabled: !!professionalId,
+  })
+}
 
-        return response.data
-      } catch (err: any) {
-        const errorMessage =
-          err.response?.data?.error || 'Falha ao buscar relacionamentos'
-        setError(errorMessage)
-        return []
-      } finally {
-        setIsLoading(false)
-      }
+// ---------------------------------------------------------------------------
+// Mutation hooks
+// ---------------------------------------------------------------------------
+export function useCreateRelationship() {
+  const queryClient = useQueryClient()
+  return useMutation<Relationship, Error, CreateRelationshipDto>({
+    mutationFn: data =>
+      api.post<Relationship>('/relationships', data).then(r => r.data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: relationshipKeys.all })
     },
-    [token]
-  )
-
-  const getRelationshipById = useCallback(
-    async (id: string): Promise<Relationship | null> => {
-      try {
-        setIsLoading(true)
-        setError(null)
-
-        const response = await api.get(`/relationships/${id}`, {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        })
-
-        if (!response.data) {
-          throw new Error('Relacionamento não encontrado')
-        }
-
-        return response.data
-      } catch (err: any) {
-        const errorMessage =
-          err.response?.data?.error || 'Falha ao buscar relacionamento'
-        setError(errorMessage)
-        return null
-      } finally {
-        setIsLoading(false)
-      }
+    onError: (err: unknown) => {
+      const message =
+        (err as { response?: { data?: { error?: string } } })?.response?.data
+          ?.error || 'Falha ao criar relacionamento'
+      toast.error(message)
     },
-    [token]
-  )
+  })
+}
 
-  const createRelationship = useCallback(
-    async (data: CreateRelationshipDto): Promise<Relationship | null> => {
-      try {
-        setIsLoading(true)
-        setError(null)
-
-        const response = await api.post('/relationships', data, {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        })
-
-        if (!response.data) {
-          throw new Error('Falha ao criar relacionamento')
-        }
-
-        return response.data
-      } catch (err: any) {
-        const errorMessage =
-          err.response?.data?.error || 'Falha ao criar relacionamento'
-        setError(errorMessage)
-        toast.error(errorMessage)
-        return null
-      } finally {
-        setIsLoading(false)
-      }
+export function useUpdateRelationship() {
+  const queryClient = useQueryClient()
+  return useMutation<
+    Relationship,
+    Error,
+    { id: string; data: UpdateRelationshipDto }
+  >({
+    mutationFn: ({ id, data }) =>
+      api.patch<Relationship>(`/relationships/${id}`, data).then(r => r.data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: relationshipKeys.all })
     },
-    [token]
-  )
-
-  const updateRelationship = useCallback(
-    async (
-      id: string,
-      data: UpdateRelationshipDto
-    ): Promise<Relationship | null> => {
-      try {
-        setIsLoading(true)
-        setError(null)
-
-        const response = await api.patch(`/relationships/${id}`, data, {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        })
-
-        if (!response.data) {
-          throw new Error('Falha ao atualizar relacionamento')
-        }
-
-        // If the relationship is accepted, send a notification
-        if (data.status === 'ACCEPTED' && user) {
-          addNotification({
-            title: 'Solicitação Aceita',
-            message: 'Sua solicitação foi aceita pelo profissional.',
-            type: 'success',
-          })
-        }
-
-        // If the relationship is rejected, send a notification
-        if (data.status === 'REJECTED' && user) {
-          addNotification({
-            title: 'Solicitação Rejeitada',
-            message: 'Sua solicitação foi rejeitada pelo profissional.',
-            type: 'info',
-          })
-        }
-
-        return response.data
-      } catch (err: any) {
-        const errorMessage =
-          err.response?.data?.error || 'Falha ao atualizar relacionamento'
-        setError(errorMessage)
-        toast.error(errorMessage)
-        return null
-      } finally {
-        setIsLoading(false)
-      }
+    onError: (err: unknown) => {
+      const message =
+        (err as { response?: { data?: { error?: string } } })?.response?.data
+          ?.error || 'Falha ao atualizar relacionamento'
+      toast.error(message)
     },
-    [token, user, addNotification]
-  )
-
-  const getStudents = useCallback(async (): Promise<any[]> => {
-    if (!user) return []
-
-    try {
-      setIsLoading(true)
-      setError(null)
-
-      const response = await api.get(
-        `/relationships/students?professionalId=${user.id}`,
-        {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        }
-      )
-
-      if (!response.data) {
-        throw new Error('Falha ao buscar alunos')
-      }
-
-      return response.data
-    } catch (err: any) {
-      const errorMessage = err.response?.data?.error || 'Falha ao buscar alunos'
-      setError(errorMessage)
-      return []
-    } finally {
-      setIsLoading(false)
-    }
-  }, [token, user])
-
-  return {
-    isLoading,
-    error,
-    getRelationships,
-    getRelationshipById,
-    createRelationship,
-    updateRelationship,
-    getStudents,
-  }
+  })
 }

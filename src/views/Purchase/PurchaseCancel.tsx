@@ -4,7 +4,7 @@ import { useNavigate } from '@/hooks/use-navigate'
 import { AlertTriangle, ArrowLeft, XCircle } from 'lucide-react'
 import Link from 'next/link'
 import { useParams } from 'next/navigation'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 
 import { ContainerRoot } from '@/components/Container'
 import LoadingSpinner from '@/components/LoadingSpinner'
@@ -20,35 +20,23 @@ import {
 import { Label } from '@/components/ui/label'
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
 import { Textarea } from '@/components/ui/textarea'
-import { usePurchases } from '@/hooks/purchase-hooks'
-import { useNotifications } from '@/hooks/use-notifications'
-import type { Purchase } from '@/types/PurchaseType'
+import { useCancelPurchase, usePurchase } from '@/hooks/purchase-hooks'
+import { useAddNotification } from '@/hooks/use-notifications'
 import { toast } from 'sonner'
 
 export default function PurchaseCancel() {
   const navigate = useNavigate()
-  const { relationshipId } = useParams()
-  const { addNotification } = useNotifications()
-  const { getPurchaseById, cancelPurchase, isLoading } = usePurchases()
-  const [purchase, setPurchase] = useState<Purchase | null>(null)
+  const { relationshipId: rawRelationshipId } = useParams()
+  const relationshipId =
+    typeof rawRelationshipId === 'string'
+      ? rawRelationshipId
+      : (rawRelationshipId?.[0] ?? '')
+  const addNotificationMutation = useAddNotification()
+  const { data: purchase, isPending: isLoading } = usePurchase(relationshipId)
+  const cancelMutation = useCancelPurchase()
   const [reason, setReason] = useState('')
   const [cancelReason, setCancelReason] = useState('change_mind')
   const [isSubmitting, setIsSubmitting] = useState(false)
-
-  useEffect(() => {
-    const fetchPurchase = async () => {
-      if (!relationshipId) return
-
-      // In a real app, you would fetch the purchase by relationship ID
-      // For now, we'll simulate this by fetching all purchases and finding the one with the matching relationship ID
-      const purchaseData = await getPurchaseById(relationshipId)
-      if (purchaseData) {
-        setPurchase(purchaseData)
-      }
-    }
-
-    fetchPurchase()
-  }, [relationshipId, getPurchaseById])
 
   const handleCancel = async () => {
     if (!relationshipId || !purchase) {
@@ -58,23 +46,16 @@ export default function PurchaseCancel() {
 
     try {
       setIsSubmitting(true)
-
-      // Cancel the purchase
-      const result = await cancelPurchase(purchase.id, cancelReason)
-
-      if (result) {
-        // Add notification
-        addNotification({
-          title: 'Compra Cancelada',
-          message: `Você cancelou a contratação do plano ${purchase.Plan.name}.`,
-          type: 'info',
-        })
-
-        toast.success('Compra cancelada com sucesso')
-        navigate('/relationships')
-      } else {
-        throw new Error('Falha ao cancelar a compra')
-      }
+      await cancelMutation.mutateAsync({
+        id: purchase.id,
+        reason: cancelReason,
+      })
+      addNotificationMutation.mutate({
+        title: 'Compra Cancelada',
+        message: `Você cancelou a contratação do plano ${purchase.Plan.name}.`,
+        type: 'info',
+      })
+      navigate('/relationships')
     } catch (error) {
       console.error('Error canceling purchase:', error)
       toast.error('Erro ao cancelar a compra')

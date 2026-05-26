@@ -49,7 +49,7 @@ export function CustomFormField<T extends FieldValues>({
           <FormControl>
             {children ? (
               children(
-                field as ReturnType<
+                field as unknown as ReturnType<
                   ReturnType<typeof useFormContext>['register']
                 >
               )

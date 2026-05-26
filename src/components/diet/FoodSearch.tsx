@@ -113,7 +113,7 @@ export function FoodSearch({ onSelectFood, onCancel }: FoodSearchProps) {
 
       // This assumes your changeServing function can handle custom quantities
       // You might need to modify your hook to support this
-      changeServing(selectedServingIndex, value)
+      changeServing(selectedServingIndex)
     }
   }
 

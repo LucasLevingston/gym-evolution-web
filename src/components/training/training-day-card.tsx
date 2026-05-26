@@ -74,15 +74,7 @@ export function TrainingDayCard({
     setSelectedMuscleGroups(muscleGroups)
   }
 
-  // Update group field when muscleGroups change
-  useEffect(() => {
-    if (selectedMuscleGroups.length > 0) {
-      const displayName = selectedMuscleGroups
-        .map(group => group.charAt(0).toUpperCase() + group.slice(1))
-        .join(' e ')
-      form.setValue(`trainingDays.${index}.group`, displayName)
-    }
-  }, [selectedMuscleGroups, form, index])
+  // muscleGroups are stored directly on the form field; no separate group field needed
 
   const handleCompleteAllExercises = () => {
     exercises.forEach((_, exerciseIndex) => {
@@ -116,12 +108,6 @@ export function TrainingDayCard({
       const updatedGroups = [...currentGroups, newGroup]
       setSelectedMuscleGroups(updatedGroups)
       form.setValue(`trainingDays.${index}.muscleGroups`, updatedGroups)
-
-      // Update the display name
-      const displayName = updatedGroups
-        .map(group => group.charAt(0).toUpperCase() + group.slice(1))
-        .join(' e ')
-      form.setValue(`trainingDays.${index}.group`, displayName)
     }
   }
 
@@ -133,11 +119,7 @@ export function TrainingDayCard({
     setSelectedMuscleGroups(updatedGroups)
     form.setValue(`trainingDays.${index}.muscleGroups`, updatedGroups)
 
-    // Update the display name
-    const displayName = updatedGroups
-      .map(group => group.charAt(0).toUpperCase() + group.slice(1))
-      .join(' e ')
-    form.setValue(`trainingDays.${index}.group`, displayName)
+    // muscleGroups is already updated above — no separate group field
   }
 
   // Function to update exercise with the current muscle groups

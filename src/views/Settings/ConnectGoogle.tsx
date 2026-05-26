@@ -33,7 +33,7 @@ import { toast } from 'sonner'
 
 export default function ConnectGooglePage() {
   const navigate = useNavigate()
-  const [searchParams] = useSearchParams()
+  const searchParams = useSearchParams()
   const {
     isConnected,
     isConnecting,

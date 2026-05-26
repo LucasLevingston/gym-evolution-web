@@ -41,10 +41,10 @@ import {
 } from '@/components/ui/select'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Textarea } from '@/components/ui/textarea'
-import { useProfessionals } from '@/hooks/professional-hooks'
+import { useProfessional } from '@/hooks/professional-hooks'
 import useUser from '@/hooks/user-hooks'
 import { calculateAverageRating } from '@/lib/utils/calculateAverageRating'
-import type { Professional } from '@/types/ProfessionalType'
+
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useForm } from 'react-hook-form'
 import { toast } from 'sonner'
@@ -70,10 +70,10 @@ export default function ProfessionalDetail() {
   const { id } = useParams()
   const navigate = useNavigate()
   const [loading, setLoading] = useState(false)
-  const [professional, setProfessional] = useState<Professional | null>(null)
-  const [isLoading, setIsLoading] = useState(true)
   const { user, updateUser } = useUser()
-  const { getProfessionalById } = useProfessionals()
+  const professionalQuery = useProfessional(typeof id === 'string' ? id : '')
+  const professional = professionalQuery.data ?? null
+  const isLoading = professionalQuery.isPending
   const isOwner = user?.id === id
 
   const [isEditing, setIsEditing] = useState(false)
@@ -102,61 +102,37 @@ export default function ProfessionalDetail() {
   })
 
   useEffect(() => {
-    const fetchProfessional = async () => {
-      console.log(user?.ProfessionalSettings)
-      try {
-        setIsLoading(true)
-        if (!id) {
-          throw new Error('Id is missing')
-        }
+    if (!professional) return
 
-        const professional = await getProfessionalById(id)
-        if (!professional) {
-          throw new Error('Professional not found')
+    const parseStringArray = (value: unknown): string[] => {
+      if (!value) return []
+      if (Array.isArray(value)) return value as string[]
+      if (typeof value === 'string') {
+        try {
+          const parsed = JSON.parse(value)
+          return Array.isArray(parsed) ? parsed : []
+        } catch {
+          return value
+            .split(',')
+            .map(item => item.trim())
+            .filter(Boolean)
         }
-        setProfessional(professional)
-
-        // Parse string arrays if they're stored as strings
-        const parseStringArray = (value: any) => {
-          if (!value) return []
-          if (Array.isArray(value)) return value
-          if (typeof value === 'string') {
-            try {
-              const parsed = JSON.parse(value)
-              return Array.isArray(parsed) ? parsed : []
-            } catch {
-              // If it's a string but not JSON, split by commas
-              return value
-                .split(',')
-                .map(item => item.trim())
-                .filter(Boolean)
-            }
-          }
-          return []
-        }
-
-        form.reset({
-          name: professional.name || '',
-          role: professional.role || 'NUTRITIONIST',
-          city: professional.city || '',
-          experience: professional.experience || 0,
-          bio: professional.bio || '',
-          specialties: parseStringArray(professional.specialties),
-          certifications: parseStringArray(professional.certifications),
-          education: parseStringArray(professional.education),
-          availability: parseStringArray(professional.availability),
-        })
-      } catch (error) {
-        console.error('Error fetching professional:', error)
-      } finally {
-        setIsLoading(false)
       }
+      return []
     }
 
-    if (id) {
-      fetchProfessional()
-    }
-  }, [])
+    form.reset({
+      name: professional.name || '',
+      role: professional.role || 'NUTRITIONIST',
+      city: professional.city || '',
+      experience: professional.experience || 0,
+      bio: professional.bio || '',
+      specialties: parseStringArray(professional.specialties),
+      certifications: parseStringArray(professional.certifications),
+      education: parseStringArray(professional.education),
+      availability: parseStringArray(professional.availability),
+    })
+  }, [professional, form])
 
   const startEditing = () => {
     setIsEditing(true)
@@ -164,45 +140,13 @@ export default function ProfessionalDetail() {
 
   const cancelEditing = () => {
     setIsEditing(false)
-    if (professional) {
-      // Parse string arrays if they're stored as strings
-      const parseStringArray = (value: any) => {
-        if (!value) return []
-        if (Array.isArray(value)) return value
-        if (typeof value === 'string') {
-          try {
-            const parsed = JSON.parse(value)
-            return Array.isArray(parsed) ? parsed : []
-          } catch {
-            // If it's a string but not JSON, split by commas
-            return value
-              .split(',')
-              .map(item => item.trim())
-              .filter(Boolean)
-          }
-        }
-        return []
-      }
-
-      form.reset({
-        name: professional.name || '',
-        role: professional.role || 'NUTRITIONIST',
-        city: professional.city || '',
-        experience: professional.experience || 0,
-        bio: professional.bio || '',
-        specialties: parseStringArray(professional.specialties),
-        certifications: parseStringArray(professional.certifications),
-        education: parseStringArray(professional.education),
-        availability: parseStringArray(professional.availability),
-      })
-    }
-
     setNewInputs({
       specialty: '',
       certification: '',
       education: '',
       availability: '',
     })
+    // The useEffect watching `professional` will re-sync the form
   }
 
   const addItemToArray = (
@@ -235,7 +179,7 @@ export default function ProfessionalDetail() {
 
       const prepareDataForSubmission = {
         ...data,
-        id: id,
+        id: typeof id === 'string' ? id : undefined,
         specialties: Array.isArray(data.specialties) ? data.specialties : [],
         certifications: Array.isArray(data.certifications)
           ? data.certifications
@@ -244,20 +188,15 @@ export default function ProfessionalDetail() {
         availability: Array.isArray(data.availability) ? data.availability : [],
       }
 
-      const result = await updateUser(prepareDataForSubmission)
-
-      if (result) {
-        const updatedProfessional = {
-          ...professional,
-          ...prepareDataForSubmission,
-        } as Professional
-
-        setProfessional(updatedProfessional)
-        setIsEditing(false)
-        toast.success('Profile updated successfully')
-      } else {
-        throw new Error('Failed to update profile')
-      }
+      await updateUser({
+        ...prepareDataForSubmission,
+        specialties: JSON.stringify(prepareDataForSubmission.specialties),
+        certifications: JSON.stringify(prepareDataForSubmission.certifications),
+        education: JSON.stringify(prepareDataForSubmission.education),
+        availability: JSON.stringify(prepareDataForSubmission.availability),
+      })
+      setIsEditing(false)
+      toast.success('Profile updated successfully')
     } catch (error) {
       console.error('Error updating profile:', error)
       toast.error('Failed to update profile')
@@ -846,11 +785,7 @@ export default function ProfessionalDetail() {
                                 className="flex items-start gap-2"
                               >
                                 <CheckCircle className="mt-1 h-4 w-4 text-green-500 flex-shrink-0" />
-                                <span>
-                                  {typeof cert === 'string'
-                                    ? cert
-                                    : `${cert.name} - ${cert.organization} (${cert.year})`}
-                                </span>
+                                <span>{cert}</span>
                               </li>
                             ))
                           ) : (
@@ -886,11 +821,7 @@ export default function ProfessionalDetail() {
                                         className="flex items-start gap-2 border-l-2 border-primary/20 pl-4 mb-2"
                                       >
                                         <Input
-                                          value={
-                                            typeof edu === 'string'
-                                              ? edu
-                                              : `${edu.degree} - ${edu.institution} (${edu.year})`
-                                          }
+                                          value={edu}
                                           onChange={e => {
                                             const updatedEducation = [
                                               ...(field.value || []),
@@ -959,11 +890,7 @@ export default function ProfessionalDetail() {
                                 key={index}
                                 className="border-l-2 border-primary/20 pl-4"
                               >
-                                <h3 className="font-medium">
-                                  {typeof edu === 'string'
-                                    ? edu
-                                    : `${edu.degree} - ${edu.institution} (${edu.year})`}
-                                </h3>
+                                <h3 className="font-medium">{edu}</h3>
                               </div>
                             ))
                           ) : (

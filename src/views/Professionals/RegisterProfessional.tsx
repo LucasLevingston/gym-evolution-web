@@ -42,7 +42,7 @@ import {
 } from '@/components/ui/select'
 import { Switch } from '@/components/ui/switch'
 import { Textarea } from '@/components/ui/textarea'
-import { useProfessionals } from '@/hooks/professional-hooks'
+import { useRegisterProfessional } from '@/hooks/professional-hooks'
 import { useNavigate } from '@/hooks/use-navigate'
 import { useToast } from '@/hooks/use-toast'
 import { cn } from '@/lib/utils'
@@ -179,7 +179,7 @@ export default function ProfessionalRegistrationForm() {
 
   const navigate = useNavigate()
   const { toast } = useToast()
-  const { registerProfessional } = useProfessionals()
+  const registerProfessionalMutation = useRegisterProfessional()
 
   const form = useForm<ProfessionalFormValues>({
     resolver: zodResolver(professionalFormSchema),
@@ -372,7 +372,7 @@ export default function ProfessionalRegistrationForm() {
         formData.append('document', documentFile)
       }
 
-      const result = await registerProfessional(formData)
+      const result = await registerProfessionalMutation.mutateAsync(formData)
 
       if (result.success) {
         toast({

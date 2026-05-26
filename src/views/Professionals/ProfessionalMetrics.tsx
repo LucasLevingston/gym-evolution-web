@@ -7,35 +7,25 @@ import ReviewsMetrics from '@/components/professional/metrics/reviews-metrics'
 import SalesMetrics from '@/components/professional/metrics/sales-metrics'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { useProfessionals } from '@/hooks/professional-hooks'
+import { useProfessionalMetrics } from '@/hooks/professional-hooks'
 import useUser from '@/hooks/user-hooks'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 
 export default function ProfessionalMetrics() {
   const [timeRange, setTimeRange] = useState('month')
-  const [metrics, setMetrics] = useState(null)
-  const { getMetricsByProfessionalId, isLoading, error } = useProfessionals()
   const { user } = useUser()
-
-  useEffect(() => {
-    const loadMetrics = async () => {
-      if (user?.id) {
-        const data = await getMetricsByProfessionalId(user.id, timeRange)
-        if (data) {
-          setMetrics(data)
-        }
-      }
-    }
-
-    loadMetrics()
-  }, [user, timeRange])
+  const {
+    data: metrics,
+    isPending: isLoading,
+    error,
+  } = useProfessionalMetrics(user?.id ?? '', timeRange)
 
   if (isLoading || !metrics) {
     return <MetricsLoading />
   }
 
   if (error) {
-    return <MetricsError message={error} />
+    return <MetricsError message={error.message} />
   }
 
   return (

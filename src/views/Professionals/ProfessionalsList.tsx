@@ -13,7 +13,7 @@ import {
   X,
 } from 'lucide-react'
 import Link from 'next/link'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 
 import {
   ContainerContent,
@@ -41,11 +41,8 @@ import {
 import { useProfessionals } from '@/hooks/professional-hooks'
 import useUser from '@/hooks/user-hooks'
 import { calculateAverageRating } from '@/lib/utils/calculateAverageRating'
-import type { Professional } from '@/types/ProfessionalType'
 
 export default function ProfessionalsList() {
-  const [professionals, setProfessionals] = useState<Professional[]>([])
-  const [loading, setLoading] = useState(true)
   const [searchTerm, setSearchTerm] = useState('')
   const { user } = useUser()
 
@@ -54,23 +51,7 @@ export default function ProfessionalsList() {
   const [selectedLocations, setSelectedLocations] = useState<string[]>([])
   const [isRemoteOnly, setIsRemoteOnly] = useState<boolean | null>(null)
 
-  const { getProfessionals } = useProfessionals()
-
-  useEffect(() => {
-    const fetchProfessionals = async () => {
-      try {
-        setLoading(true)
-        const professionalsData = await getProfessionals()
-        setProfessionals(professionalsData)
-      } catch (error) {
-        console.error('Error fetching professionals:', error)
-      } finally {
-        setLoading(false)
-      }
-    }
-
-    fetchProfessionals()
-  }, [])
+  const { data: professionals = [], isPending: loading } = useProfessionals()
 
   // Extract unique values for filters
   const allSpecialties = new Set<string>()
@@ -344,7 +325,7 @@ export default function ProfessionalsList() {
                                         setSelectedLocations
                                       )
                                     }
-                                    disabled={isRemoteOnly}
+                                    disabled={isRemoteOnly ?? undefined}
                                   />
                                   <Label
                                     htmlFor={`location-${location}`}

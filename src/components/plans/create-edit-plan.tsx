@@ -1,6 +1,7 @@
 'use client'
 
 import type React from 'react'
+import { useEffect, useState } from 'react'
 
 import LoadingSpinner from '@/components/LoadingSpinner'
 import { FeatureSelector } from '@/components/plans/feature-selector'
@@ -10,69 +11,43 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { useNavigate } from '@/hooks/use-navigate'
-import { usePlans } from '@/hooks/use-plans'
-import { type Feature, defaultFeatures } from '@/types/PlanType'
+import { useCreatePlan, usePlan, useUpdatePlan } from '@/hooks/use-plans'
+import api from '@/lib/api'
+import { type Feature } from '@/types/PlanType'
+import type { Plan } from '@/types/PlanType'
 import { useParams } from 'next/navigation'
-import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
 
 export default function CreateEditPlan() {
   const navigate = useNavigate()
-  const { id } = useParams<{ id: string }>()
+  const params = useParams<{ id?: string }>()
+  const id = params?.id as string | undefined
   const isEditing = !!id
 
-  const {
-    createPlan,
-    updatePlan,
-    getPlanById,
-    isLoading: plansLoading,
-  } = usePlans()
+  const createPlanMutation = useCreatePlan()
+  const updatePlanMutation = useUpdatePlan()
+  const { data: existingPlan, isLoading: planLoading } = usePlan(id ?? '')
 
   const [name, setName] = useState('')
   const [description, setDescription] = useState('')
   const [price, setPrice] = useState('')
   const [duration, setDuration] = useState('')
   const [selectedFeatures, setSelectedFeatures] = useState<Feature[]>([])
-  const [isLoading, setIsLoading] = useState(false)
+  const [isSubmitting, setIsSubmitting] = useState(false)
 
   useEffect(() => {
-    const fetchPlanData = async () => {
-      if (isEditing && id) {
-        try {
-          setIsLoading(true)
-          const plan = await getPlanById(id)
-          if (plan) {
-            setName(plan.name)
-            setDescription(plan.description)
-            setPrice(plan.price.toString())
-            setDuration(plan.duration.toString())
-
-            // Use as features que já vêm com o plano
-            if (plan.features && Array.isArray(plan.features)) {
-              if (typeof plan.features[0] === 'string') {
-                // Se as features são strings, não usamos mais - apenas as pré-definidas
-                setSelectedFeatures([])
-              } else {
-                // Já são objetos Feature - verificamos quais das pré-definidas estão selecionadas
-                const selectedIds = plan.features.map((f: Feature) => f.id)
-                const matchedFeatures = defaultFeatures.filter(f =>
-                  selectedIds.includes(f.id)
-                )
-                setSelectedFeatures(matchedFeatures)
-              }
-            }
-          }
-        } catch (error) {
-          console.error('Error fetching plan:', error)
-          toast.error('Falha ao carregar dados do plano')
-        } finally {
-          setIsLoading(false)
+    if (existingPlan) {
+      setName(existingPlan.name)
+      setDescription(existingPlan.description ?? '')
+      setPrice(existingPlan.price.toString())
+      setDuration(existingPlan.duration.toString())
+      if (existingPlan.features && Array.isArray(existingPlan.features)) {
+        if (typeof existingPlan.features[0] !== 'string') {
+          setSelectedFeatures(existingPlan.features)
         }
       }
     }
-
-    fetchPlanData()
-  }, [id, isEditing, getPlanById])
+  }, [existingPlan])
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -83,22 +58,27 @@ export default function CreateEditPlan() {
     }
 
     try {
-      setIsLoading(true)
+      setIsSubmitting(true)
 
       const planData = {
         name,
         description,
         price: Number.parseFloat(price),
         duration: Number.parseInt(duration),
-        features: selectedFeatures, // Enviar os objetos Feature completos
+        features: selectedFeatures,
         isActive: true,
       }
 
       if (isEditing && id) {
-        await updatePlan(id, planData)
+        await updatePlanMutation.mutateAsync({ id, plan: planData })
         toast.success('Plano atualizado com sucesso')
       } else {
-        await createPlan(planData)
+        // createPlan requires professionalId — fetch from user store or pass as needed
+        const { data: me } = await api.get<{ id: string }>('/users/me')
+        await createPlanMutation.mutateAsync({
+          ...planData,
+          professionalId: me.id,
+        })
         toast.success('Plano criado com sucesso')
       }
 
@@ -107,11 +87,11 @@ export default function CreateEditPlan() {
       console.error('Error saving plan:', error)
       toast.error('Falha ao salvar o plano')
     } finally {
-      setIsLoading(false)
+      setIsSubmitting(false)
     }
   }
 
-  if (isLoading || plansLoading) {
+  if (isEditing && planLoading) {
     return <LoadingSpinner />
   }
 
@@ -193,8 +173,8 @@ export default function CreateEditPlan() {
               >
                 Cancelar
               </Button>
-              <Button type="submit" disabled={isLoading}>
-                {isLoading ? (
+              <Button type="submit" disabled={isSubmitting}>
+                {isSubmitting ? (
                   <>
                     <div className="mr-2 h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
                     {isEditing ? 'Atualizando...' : 'Criando...'}

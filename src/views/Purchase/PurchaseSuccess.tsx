@@ -4,7 +4,6 @@ import { useNavigate } from '@/hooks/use-navigate'
 import { Calendar, CheckCircle, MessageSquare } from 'lucide-react'
 import Link from 'next/link'
 import { useParams } from 'next/navigation'
-import { useEffect, useState } from 'react'
 
 import { ContainerRoot } from '@/components/Container'
 import LoadingSpinner from '@/components/LoadingSpinner'
@@ -16,45 +15,24 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card'
-import { useProfessionals } from '@/hooks/professional-hooks'
-import { usePurchases } from '@/hooks/purchase-hooks'
-import { useNotifications } from '@/hooks/use-notifications'
+import { useProfessional } from '@/hooks/professional-hooks'
+import { useUserPurchases } from '@/hooks/purchase-hooks'
+
 import { useUserStore } from '@/store/user-store'
-import type { Professional } from '@/types/ProfessionalType'
-import type { Purchase } from '@/types/PurchaseType'
 
 export default function PurchaseSuccess() {
   const navigate = useNavigate()
   const { professionalId, planId } = useParams()
-  const { addNotification } = useNotifications()
   const { user } = useUserStore()
-  const { getUserPurchases, isLoading: isPurchaseLoading } = usePurchases()
-  const { getProfessionalById, isLoading: isProfessionalLoading } =
-    useProfessionals()
-  const [purchase, setPurchase] = useState<Purchase | null>(null)
-  const [professional, setProfessional] = useState<Professional | null>(null)
+  const { data: allPurchases = [], isPending: isPurchaseLoading } =
+    useUserPurchases(user?.id ?? '')
+  const { data: professional, isPending: isProfessionalLoading } =
+    useProfessional(typeof professionalId === 'string' ? professionalId : '')
 
-  useEffect(() => {
-    const fetchData = async () => {
-      if (!user || !professionalId || !planId) return
-
-      const professionalData = await getProfessionalById(professionalId)
-      if (professionalData) {
-        setProfessional(professionalData)
-      }
-
-      const purchases = await getUserPurchases()
-      const matchingPurchase = purchases.find(
-        p => p.professionalId === professionalId && p.planId === planId
-      )
-
-      if (matchingPurchase) {
-        setPurchase(matchingPurchase)
-      }
-    }
-
-    fetchData()
-  }, [])
+  const purchase =
+    allPurchases.find(
+      p => p.professionalId === professionalId && p.planId === planId
+    ) ?? null
 
   if (isPurchaseLoading || isProfessionalLoading) {
     return (
@@ -110,7 +88,7 @@ export default function PurchaseSuccess() {
             </div>
             <div className="flex justify-between py-2 border-b">
               <span className="font-medium">Plano:</span>
-              <span>{purchase.planName}</span>
+              <span>{purchase.Plan?.name}</span>
             </div>
             <div className="flex justify-between py-2 border-b">
               <span className="font-medium">Valor:</span>
@@ -119,7 +97,7 @@ export default function PurchaseSuccess() {
             <div className="flex justify-between py-2 border-b">
               <span className="font-medium">Status:</span>
               <span className="text-amber-600 font-medium">
-                {purchase.status === 'PENDING'
+                {purchase.status === 'WAITINGPAYMENT'
                   ? 'Aguardando aprovação'
                   : purchase.status === 'COMPLETED'
                     ? 'Concluída'

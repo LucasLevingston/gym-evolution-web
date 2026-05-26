@@ -33,7 +33,7 @@ import {
 } from '@/components/ui/form'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
-import { usePlans } from '@/hooks/use-plans'
+import { useCreatePlan, usePlan, useUpdatePlan } from '@/hooks/use-plans'
 import { useUserStore } from '@/store/user-store'
 import type { Feature, Plan } from '@/types/PlanType'
 
@@ -67,11 +67,15 @@ export default function PlanComponent({ mode }: PlanComponentProps) {
   const navigate = useNavigate()
   const { id } = useParams<{ id: string }>()
   const { user } = useUserStore()
-  const { getPlanById, createPlan, updatePlan, isLoading } = usePlans()
+  const { data: fetchedPlan, isLoading: isInitialLoading } = usePlan(
+    mode === 'edit' && id ? id : ''
+  )
+  const createPlanMutation = useCreatePlan()
+  const updatePlanMutation = useUpdatePlan()
+  const isLoading = createPlanMutation.isPending || updatePlanMutation.isPending
 
   const [selectedFeatures, setSelectedFeatures] = useState<Feature[]>([])
   const [featuresError, setFeaturesError] = useState<string | null>(null)
-  const [isInitialLoading, setIsInitialLoading] = useState(mode === 'edit')
   const [planDuration, setPlanDuration] = useState<number>(30)
 
   // Initialize the form
@@ -90,46 +94,28 @@ export default function PlanComponent({ mode }: PlanComponentProps) {
   const watchDuration = form.watch('duration')
 
   useEffect(() => {
-    const durationValue = Number.parseInt(watchDuration || '30')
+    const durationValue = Number.parseInt(watchDuration || '30', 10)
     if (durationValue && durationValue > 0) {
       setPlanDuration(durationValue)
     }
   }, [watchDuration])
 
+  // Populate form when plan data is loaded in edit mode
   useEffect(() => {
-    const fetchPlan = async () => {
-      if (mode === 'edit' && id) {
-        try {
-          setIsInitialLoading(true)
-
-          const plan = await getPlanById(id)
-          if (plan) {
-            form.reset({
-              name: plan.name,
-              description: plan.description || '',
-              price: plan.price.toString(),
-              duration: plan.duration.toString(),
-              isActive: plan.isActive,
-            })
-
-            setPlanDuration(plan.duration)
-
-            if (plan.features && Array.isArray(plan.features)) {
-              setSelectedFeatures(plan.features)
-            }
-          } else {
-            navigate('/professional-plans')
-          }
-        } catch (error) {
-          console.error('Error fetching plan:', error)
-        } finally {
-          setIsInitialLoading(false)
-        }
+    if (mode === 'edit' && fetchedPlan) {
+      form.reset({
+        name: fetchedPlan.name,
+        description: fetchedPlan.description || '',
+        price: fetchedPlan.price.toString(),
+        duration: fetchedPlan.duration.toString(),
+        isActive: fetchedPlan.isActive,
+      })
+      setPlanDuration(fetchedPlan.duration)
+      if (fetchedPlan.features && Array.isArray(fetchedPlan.features)) {
+        setSelectedFeatures(fetchedPlan.features)
       }
     }
-
-    fetchPlan()
-  }, [id, getPlanById, navigate, form, mode])
+  }, [mode, fetchedPlan, form])
 
   const onSubmit = async (values: FormValues) => {
     if (selectedFeatures.length === 0) {
@@ -144,11 +130,11 @@ export default function PlanComponent({ mode }: PlanComponentProps) {
       return
     }
 
-    const planData = {
+    const submitData = {
       name: values.name,
       description: values.description,
       price: Number.parseFloat(values.price),
-      duration: Number.parseInt(values.duration),
+      duration: Number.parseInt(values.duration, 10),
       features: selectedFeatures,
       isActive: values.isActive,
       professionalId: user.id,
@@ -157,9 +143,9 @@ export default function PlanComponent({ mode }: PlanComponentProps) {
     try {
       let result: Plan
       if (mode === 'edit' && id) {
-        result = await updatePlan(id, planData)
+        result = await updatePlanMutation.mutateAsync({ id, plan: submitData })
       } else {
-        result = await createPlan(planData)
+        result = await createPlanMutation.mutateAsync(submitData)
       }
 
       if (result) {

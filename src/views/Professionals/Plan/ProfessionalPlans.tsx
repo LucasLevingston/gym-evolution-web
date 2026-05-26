@@ -24,7 +24,7 @@ import {
 } from 'lucide-react'
 import Link from 'next/link'
 import { useParams } from 'next/navigation'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 
 import {
   Dialog,
@@ -37,7 +37,7 @@ import {
 
 import { ContainerRoot } from '@/components/Container'
 import LoadingSpinner from '@/components/LoadingSpinner'
-import { useNotifications } from '@/components/notifications/NotificationProvider'
+import { useNotificationsContext } from '@/components/notifications/NotificationProvider'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import {
@@ -49,10 +49,8 @@ import {
   CardTitle,
 } from '@/components/ui/card'
 import { Separator } from '@/components/ui/separator'
-import { usePlans } from '@/hooks/use-plans'
-import { toast } from 'sonner'
-
-import { usePurchases } from '@/hooks/purchase-hooks'
+import { useCreatePurchase } from '@/hooks/purchase-hooks'
+import { useDeactivatePlan, usePlansByProfessional } from '@/hooks/use-plans'
 import useUser from '@/hooks/user-hooks'
 import { checkIsProfessional } from '@/lib/utils/checkIsProfessional'
 import { type Feature, FeatureType, type Plan } from '@/types/PlanType'
@@ -61,99 +59,60 @@ export default function ProfessionalPlans() {
   const navigate = useNavigate()
   const { id } = useParams<{ id: string }>()
   const { user } = useUser()
-  const { getPlansByProfessionalId, deactivatePlan, isLoading } = usePlans()
-  const { createPurchase, isLoading: isLoadingPayment } = usePurchases()
-  const { addNotification } = useNotifications()
-  const [plans, setPlans] = useState<Plan[]>([])
+  const professionalId = id ?? user?.id ?? ''
+  const { data: plans = [], isPending: isLoading } =
+    usePlansByProfessional(professionalId)
+  const deactivateMutation = useDeactivatePlan()
+  const createPurchaseMutation = useCreatePurchase()
+  const { addNotification } = useNotificationsContext()
   const [loading, setLoading] = useState(false)
   const [dialogOpen, setDialogOpen] = useState(false)
   const [planToDeactivate, setPlanToDeactivate] = useState<string | null>(null)
 
   const [selectedPlanId, setSelectedPlanId] = useState<string | null>(null)
-  const [selectedPlan, setSelectedPlan] = useState<Plan | null>(null)
+  const selectedPlan = plans.find(p => p.id === selectedPlanId) ?? null
 
   const isOwner =
     user?.id === id ||
     (plans.length > 0 && plans[0].professionalId === user?.id) ||
     (checkIsProfessional(user) && !id)
 
-  useEffect(() => {
-    const fetchPlans = async () => {
-      try {
-        let data: Plan[]
-        if (!id && user?.id) {
-          data = user.plans
-          setPlans(data)
-        } else if (id) {
-          data = await getPlansByProfessionalId(id)
-          setPlans(data)
-        }
-      } catch (error) {
-        console.error('Error fetching plans:', error)
-        toast.error('Falha ao carregar planos')
-      }
-    }
-
-    fetchPlans()
-  }, [id, getPlansByProfessionalId, user?.id])
-
-  useEffect(() => {
-    if (selectedPlanId) {
-      const plan = plans.find(p => p.id === selectedPlanId) || null
-      setSelectedPlan(plan)
-    }
-  }, [selectedPlanId, plans])
-
-  const handleDeactivatePlan = async (planId: string) => {
+  const handleDeactivatePlan = (planId: string) => {
     if (!isOwner) return
-
     setPlanToDeactivate(planId)
     setDialogOpen(true)
   }
 
   const confirmDeactivation = async () => {
     if (!planToDeactivate) return
-
-    const result = await deactivatePlan(planToDeactivate)
-    if (result) {
-      setPlans(
-        plans.map(plan =>
-          plan.id === planToDeactivate ? { ...plan, isActive: false } : plan
-        )
-      )
-      toast.success('Plano desativado com sucesso')
-    }
-
+    await deactivateMutation.mutateAsync(planToDeactivate)
     setDialogOpen(false)
     setPlanToDeactivate(null)
   }
 
   const processPayment = async () => {
-    if (!selectedPlanId) return
+    if (!selectedPlanId || !selectedPlan) return
 
     try {
       setLoading(true)
-
       const successUrl = `${window.location.origin}/purchase-success/${id}/${selectedPlanId}`
       const cancelUrl = `${window.location.origin}/purchase-cancel`
 
-      const paymentResult = await createPurchase({
+      const paymentResult = await createPurchaseMutation.mutateAsync({
         planId: selectedPlanId,
         successUrl,
         cancelUrl,
         paymentMethod: 'mercadopago',
-        amount: selectedPlan?.price!,
-        professonalId: selectedPlan?.professionalId!,
+        amount: selectedPlan.price,
+        professonalId: selectedPlan.professionalId,
+        buyerId: user?.id ?? '',
       })
 
-      if (paymentResult) {
+      if (paymentResult?.paymentUrl) {
         window.location.href = paymentResult.paymentUrl
-      } else {
-        throw new Error('Falha ao criar pagamento')
       }
     } catch (error) {
       console.error('Error purchasing plan:', error)
-      toast.error('Falha ao processar pagamento')
       addNotification({
         title: 'Pagamento Falhou',
         message:
@@ -341,9 +300,13 @@ export default function ProfessionalPlans() {
                   <Button
                     className="w-full"
                     onClick={processPayment}
-                    disabled={loading || isLoadingPayment || !plan.isActive}
+                    disabled={
+                      loading ||
+                      createPurchaseMutation.isPending ||
+                      !plan.isActive
+                    }
                   >
-                    {loading || isLoadingPayment ? (
+                    {loading || createPurchaseMutation.isPending ? (
                       <>
                         <div className="mr-2 h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
                         Processando...

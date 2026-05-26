@@ -1,8 +1,15 @@
 'use client'
 
-import { useNotifications as useNotificationsHook } from '@/hooks/use-notifications'
+import {
+  useAddNotification,
+  useClearAllNotifications,
+  useMarkAllNotificationsAsRead,
+  useMarkNotificationAsRead,
+  useNotifications,
+  useRemoveNotification,
+} from '@/hooks/use-notifications'
 import { useToast } from '@/hooks/use-toast'
-import type { Notification } from '@/types/notification'
+import type { Notification } from '@/types/NotificationType'
 import type React from 'react'
 import { createContext, useContext } from 'react'
 
@@ -25,11 +32,11 @@ const NotificationContext = createContext<NotificationContextType | undefined>(
   undefined
 )
 
-export const useNotifications = () => {
+export const useNotificationsContext = () => {
   const context = useContext(NotificationContext)
   if (!context) {
     throw new Error(
-      'useNotifications must be used within a NotificationProvider'
+      'useNotificationsContext must be used within a NotificationProvider'
     )
   }
   return context
@@ -39,47 +46,41 @@ export const NotificationProvider: React.FC<{
   children: React.ReactNode
 }> = ({ children }) => {
   const { toast } = useToast()
-  const {
-    notifications,
-    unreadCount,
-    addNotification: addNotificationToServer,
-    markAsRead: markAsReadOnServer,
-    markAllAsRead: markAllAsReadOnServer,
-    removeNotification: removeNotificationFromServer,
-    clearAllNotifications: clearAllNotificationsFromServer,
-  } = useNotificationsHook()
+  const { notifications, unreadCount } = useNotifications()
+  const addNotificationMutation = useAddNotification()
+  const markAsReadMutation = useMarkNotificationAsRead()
+  const markAllAsReadMutation = useMarkAllNotificationsAsRead()
+  const removeNotificationMutation = useRemoveNotification()
+  const clearAllMutation = useClearAllNotifications()
 
-  const addNotification = async (
+  const addNotification = (
     notification: Omit<
       Notification,
       'id' | 'createdAt' | 'updatedAt' | 'read' | 'userId'
     >
   ) => {
-    // Show toast regardless of whether we can add to server
     toast({
       title: notification.title,
       description: notification.message,
       variant: notification.type === 'error' ? 'destructive' : 'default',
     })
-
-    // Try to add to server if possible
-    await addNotificationToServer(notification)
+    addNotificationMutation.mutate(notification)
   }
 
-  const markAsRead = async (id: string) => {
-    await markAsReadOnServer(id)
+  const markAsRead = (id: string) => {
+    markAsReadMutation.mutate(id)
   }
 
-  const markAllAsRead = async () => {
-    await markAllAsReadOnServer()
+  const markAllAsRead = () => {
+    markAllAsReadMutation.mutate()
   }
 
-  const removeNotification = async (id: string) => {
-    await removeNotificationFromServer(id)
+  const removeNotification = (id: string) => {
+    removeNotificationMutation.mutate(id)
   }
 
-  const clearAllNotifications = async () => {
-    await clearAllNotificationsFromServer()
+  const clearAllNotifications = () => {
+    clearAllMutation.mutate()
   }
 
   return (

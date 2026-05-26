@@ -5,7 +5,6 @@ import {
   AlertTriangle,
   CheckCircle,
   ChevronDown,
-  Download,
   FileText,
   Filter,
   Loader2,
@@ -14,7 +13,7 @@ import {
   XCircle,
 } from 'lucide-react'
 import Link from 'next/link'
-import { useEffect, useState } from 'react'
+import { useMemo, useState } from 'react'
 
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -49,75 +48,36 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
-import { useProfessionals } from '@/hooks/professional-hooks'
-import { usePurchases } from '@/hooks/purchase-hooks'
+import { useProfessionalPurchases } from '@/hooks/purchase-hooks'
 import useUser from '@/hooks/user-hooks'
 import { formatCurrency } from '@/lib/utils/formatCurrency'
 import { formatDate } from '@/static'
-import { Purchase } from '@/types/PurchaseType'
+import type { Purchase } from '@/types/PurchaseType'
 
 export default function ProfessionalPayments() {
   const { user } = useUser()
-  const { getPurchasesByProfessionalId } = usePurchases()
+  const {
+    data: purchases = [],
+    isPending: isLoading,
+    isError,
+  } = useProfessionalPurchases(user?.id ?? '')
   const [searchTerm, setSearchTerm] = useState('')
   const [paymentStatusFilter, setStatusFilter] = useState('all')
-  const [purchases, setPayments] = useState<Purchase[]>([])
-  const [isLoading, setIsLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
 
-  // Summary statistics
-  const [summary, setSummary] = useState({
-    totalRevenue: 0,
-    pendingAmount: 0,
-    completedPayments: 0,
-    pendingPayments: 0,
-  })
+  const error = isError
+    ? 'Não foi possível carregar os pagamentos. Tente novamente mais tarde.'
+    : null
 
-  useEffect(() => {
-    const fetchPayments = async () => {
-      if (!user?.id) return
-
-      setIsLoading(true)
-      setError(null)
-
-      try {
-        const data = await getPurchasesByProfessionalId()
-        setPayments(data)
-
-        // Calculate summary statistics
-        const totalRevenue = data
-          .filter(p => p.paymentStatus === 'COMPLETED')
-          .reduce((sum, purchase) => sum + purchase.amount, 0)
-
-        const pendingAmount = data
-          .filter(p => p.paymentStatus === 'PENDING')
-          .reduce((sum, purchase) => sum + purchase.amount, 0)
-
-        const completedPayments = data.filter(
-          p => p.paymentStatus === 'COMPLETED'
-        ).length
-        const pendingPayments = data.filter(
-          p => p.paymentStatus === 'PENDING'
-        ).length
-
-        setSummary({
-          totalRevenue,
-          pendingAmount,
-          completedPayments,
-          pendingPayments,
-        })
-      } catch (err) {
-        console.error('Error fetching purchases:', err)
-        setError(
-          'Não foi possível carregar os pagamentos. Tente novamente mais tarde.'
-        )
-      } finally {
-        setIsLoading(false)
-      }
+  const summary = useMemo(() => {
+    const completed = purchases.filter(p => p.paymentStatus === 'COMPLETED')
+    const pending = purchases.filter(p => p.paymentStatus === 'PENDING')
+    return {
+      totalRevenue: completed.reduce((sum, p) => sum + p.amount, 0),
+      pendingAmount: pending.reduce((sum, p) => sum + p.amount, 0),
+      completedPayments: completed.length,
+      pendingPayments: pending.length,
     }
-
-    fetchPayments()
-  }, [user?.id])
+  }, [purchases])
 
   // Filter purchases based on search term and paymentStatus filter
   const filteredPayments = purchases.filter(purchase => {
@@ -436,15 +396,6 @@ export default function ProfessionalPayments() {
                         </TableCell>
                         <TableCell className="text-right">
                           <div className="flex justify-end gap-2">
-                            {purchase.paymentStatus === 'COMPLETED' &&
-                              purchase.invoiceUrl && (
-                                <Button variant="outline" size="sm" asChild>
-                                  <Link href={purchase.invoiceUrl}>
-                                    <Download className="h-4 w-4 mr-1" />
-                                    Nota
-                                  </Link>
-                                </Button>
-                              )}
                             <Button variant="outline" size="sm" asChild>
                               <Link href={`/purchases/${purchase.id}`}>
                                 Detalhes

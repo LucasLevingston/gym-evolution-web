@@ -15,17 +15,16 @@ import {
   Users,
 } from 'lucide-react'
 import Link from 'next/link'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet'
-import { useProfessionals } from '@/hooks/professional-hooks'
+import { useProfessionalTasks } from '@/hooks/professional-hooks'
 import useUser from '@/hooks/user-hooks'
 import { cn } from '@/lib/utils'
 import { getInitials } from '@/lib/utils/getInitias'
-import { Task } from '@/types/ProfessionalType'
 
 interface professionalRouteType {
   title: string
@@ -86,30 +85,9 @@ const professionalRoutes: professionalRouteType[] = [
 export function ProfessionalSidebar() {
   const [collapsed, setCollapsed] = useState(false)
   const location = useLocation()
-  const [pendingTasks, setPendingTasks] = useState(0)
   const { user } = useUser()
-  const { getTasksByProfessionalId } = useProfessionals()
-
-  useEffect(() => {
-    const fetchPendingTasks = async () => {
-      if (!user?.id) return
-
-      try {
-        const data = await getTasksByProfessionalId(user.id)
-
-        const pendingTasks = data?.filter(
-          ({ status }: Task) => status === 'PENDING'
-        )
-        if (pendingTasks && pendingTasks?.length > 0) {
-          setPendingTasks(pendingTasks.length)
-        }
-      } catch (error) {
-        console.error('Error fetching pending tasks:', error)
-      }
-    }
-
-    fetchPendingTasks()
-  }, [user?.id])
+  const { data: tasks = [] } = useProfessionalTasks(user?.id ?? '')
+  const pendingTasks = tasks.filter(t => t.status === 'PENDING').length
 
   return (
     <>
@@ -209,7 +187,7 @@ export function ProfessionalSidebar() {
           {professionalRoutes.map(route => (
             <Link
               key={route.href}
-              to={route.href}
+              href={route.href}
               className={cn(
                 'flex items-center justify-between rounded-md px-3 py-2 text-sm font-medium',
                 location.pathname === route.href

@@ -9,7 +9,11 @@ import { TrainingWeekCard } from '@/components/training/training-week-card'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { CardContent } from '@/components/ui/card'
-import { useTraining } from '@/hooks/training-hooks'
+import {
+  getCurrentTrainingDay,
+  getCurrentWeekInfo,
+  isCurrentWeek,
+} from '@/hooks/training-hooks'
 import { useNavigate } from '@/hooks/use-navigate'
 import useUser from '@/hooks/user-hooks'
 import { formatDate } from '@/static'
@@ -21,12 +25,6 @@ import { useEffect, useState } from 'react'
 export default function TrainingWeekPlan() {
   const { user } = useUser()
   const navigate = useNavigate()
-  const {
-    isCurrentWeek,
-    getCurrentTrainingDay,
-    getCurrentWeekInfo,
-    getTrainingWeek,
-  } = useTraining()
   const [trainingWeek, setTrainingWeek] = useState<TrainingWeekType | null>(
     null
   )
@@ -68,14 +66,7 @@ export default function TrainingWeekPlan() {
     }
 
     fetchTrainingWeek()
-  }, [
-    user,
-    isCurrentWeek,
-    getCurrentTrainingDay,
-    getCurrentWeekInfo,
-    getTrainingWeek,
-    trainingWeekId,
-  ])
+  }, [user, trainingWeekId])
 
   return (
     <>

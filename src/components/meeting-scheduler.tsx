@@ -80,8 +80,8 @@ export function MeetingScheduler({
     const meeting = {
       title: meetingTitle,
       description: meetingDescription,
-      startTime: startTime.toISOString(),
-      endTime: endTime.toISOString(),
+      startTime,
+      endTime,
       attendees: [user.email],
       professionalId,
       purchaseId,

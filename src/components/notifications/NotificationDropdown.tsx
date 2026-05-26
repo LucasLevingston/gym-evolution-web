@@ -17,7 +17,7 @@ import { Bell, Check, Trash2 } from 'lucide-react'
 import Link from 'next/link'
 import type React from 'react'
 import { useState } from 'react'
-import { useNotifications } from './NotificationProvider'
+import { useNotificationsContext } from './NotificationProvider'
 
 export const NotificationDropdown: React.FC = () => {
   const {
@@ -27,7 +27,7 @@ export const NotificationDropdown: React.FC = () => {
     markAllAsRead,
     removeNotification,
     clearAllNotifications,
-  } = useNotifications()
+  } = useNotificationsContext()
   const [open, setOpen] = useState(false)
 
   const handleMarkAsRead = (id: string, e: React.MouseEvent) => {

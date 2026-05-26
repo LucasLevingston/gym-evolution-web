@@ -1,32 +1,22 @@
-import { env } from '@/env'
-import { HistoryType } from '@/types/userType'
-import axios from 'axios'
-import { useState } from 'react'
-import useUser from './user-hooks'
+'use client'
 
-export const useHistory = () => {
-  const [history, setHistory] = useState<HistoryType[]>([])
-  const { token } = useUser()
+import api from '@/lib/api'
+import type { HistoryType } from '@/types/userType'
+import { useQuery } from '@tanstack/react-query'
 
-  const baseUrl = `${env.VITE_API_URL}/history`
+// ---------------------------------------------------------------------------
+// Query keys
+// ---------------------------------------------------------------------------
+export const historyKeys = {
+  all: ['history'] as const,
+}
 
-  const getHistory = async () => {
-    try {
-      const response = await axios.get(`${baseUrl}/`, {
-        headers: { Authorization: `Bearer ${token}` },
-      })
-
-      setHistory(response.data)
-
-      return response.data
-    } catch (error) {
-      console.error('Error fetching history:', error)
-      return []
-    }
-  }
-
-  return {
-    history,
-    getHistory,
-  }
+// ---------------------------------------------------------------------------
+// Query hooks
+// ---------------------------------------------------------------------------
+export function useHistory() {
+  return useQuery({
+    queryKey: historyKeys.all,
+    queryFn: () => api.get<HistoryType[]>('/history/').then(r => r.data),
+  })
 }

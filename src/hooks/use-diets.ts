@@ -1,181 +1,110 @@
 import api from '@/lib/api'
 import type { DietType, MealType } from '@/types/DietType'
-import { DietFormValues } from '@/views/Diet/CreateDiet'
-import { useState } from 'react'
-import useUser from './user-hooks'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { toast } from 'sonner'
 
-interface UseDietsReturn {
-  diets: DietType[]
-  currentDiet: DietType | null
-  isLoading: boolean
-  error: string | null
-  getDiets: (userId?: string) => Promise<void>
-  getDiet: (dietId: string) => Promise<DietType>
-  createDiet: (diet: DietFormValues) => Promise<DietType>
-  updateDiet: (diet: Partial<DietType>) => Promise<DietType>
-  deleteDiet: (dietId: string) => Promise<void>
-  markMealAsCompleted: (id: string) => Promise<MealType>
+// ---------------------------------------------------------------------------
+// Query keys
+// ---------------------------------------------------------------------------
+export const dietKeys = {
+  all: ['diets'] as const,
+  byUser: (userId: string) => [...dietKeys.all, 'user', userId] as const,
+  detail: (id: string) => [...dietKeys.all, id] as const,
 }
 
-export function useDiets(): UseDietsReturn {
-  const [diets, setDiets] = useState<DietType[]>([])
-  const [currentDiet, setCurrentDiet] = useState<DietType | null>(null)
-  const [isLoading, setIsLoading] = useState<boolean>(false)
-  const [error, setError] = useState<string | null>(null)
-  const { token } = useUser()
-
-  /**
-   * Fetch all diets for a user
-   */
-  const getDiets = async (userId?: string) => {
-    try {
-      setIsLoading(true)
-      setError(null)
-
+// ---------------------------------------------------------------------------
+// Query hooks
+// ---------------------------------------------------------------------------
+export function useDiets(userId?: string) {
+  return useQuery({
+    queryKey: userId ? dietKeys.byUser(userId) : dietKeys.all,
+    queryFn: () => {
       const url = userId ? `/diets?userId=${userId}` : '/diets'
-      const response = await api.get(url)
+      return api.get<DietType[]>(url).then(r => r.data)
+    },
+  })
+}
 
-      setDiets(response.data)
-    } catch (err: any) {
-      console.error('Error fetching diets:', err)
-      setError(err.response?.data?.message || 'Failed to fetch diets')
-    } finally {
-      setIsLoading(false)
-    }
-  }
+export function useDiet(id: string) {
+  return useQuery({
+    queryKey: dietKeys.detail(id),
+    queryFn: () => api.get<DietType>(`/diets/${id}`).then(r => r.data),
+    enabled: !!id,
+  })
+}
 
-  const getDiet = async (dietId: string) => {
-    try {
-      setIsLoading(true)
-      setError(null)
+// ---------------------------------------------------------------------------
+// Mutation hooks
+// ---------------------------------------------------------------------------
+export function useCreateDiet() {
+  const queryClient = useQueryClient()
+  return useMutation<DietType, Error, Omit<DietType, 'id'>>({
+    mutationFn: diet => api.post<DietType>('/diets', diet).then(r => r.data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: dietKeys.all })
+      toast.success('Dieta criada com sucesso')
+    },
+    onError: (err: unknown) => {
+      const message =
+        (err as { response?: { data?: { message?: string } } })?.response?.data
+          ?.message || 'Falha ao criar dieta'
+      toast.error(message)
+    },
+  })
+}
 
-      const { data } = await api.get(`/diets/${dietId}`, {
-        headers: { Authorization: `Bearer ${token}` },
-      })
-      if (!data) {
-        throw new Error('Error on fetching diet')
+export function useUpdateDiet() {
+  const queryClient = useQueryClient()
+  return useMutation<DietType, Error, Partial<DietType>>({
+    mutationFn: diet =>
+      api.put<DietType>(`/diets/${diet.id}`, diet).then(r => r.data),
+    onSuccess: (_, variables) => {
+      queryClient.invalidateQueries({ queryKey: dietKeys.all })
+      if (variables.id) {
+        queryClient.invalidateQueries({
+          queryKey: dietKeys.detail(variables.id),
+        })
       }
-      return data
-    } catch (err: any) {
-      console.error('Error fetching diet:', err)
-      setError(err.response?.data?.message || 'Failed to fetch diet')
-    } finally {
-      setIsLoading(false)
-    }
-  }
+    },
+    onError: (err: unknown) => {
+      const message =
+        (err as { response?: { data?: { message?: string } } })?.response?.data
+          ?.message || 'Falha ao atualizar dieta'
+      toast.error(message)
+    },
+  })
+}
 
-  /**
-   * Create a new diet
-   */
-  const createDiet = async (diet: DietFormValues): Promise<DietType> => {
-    try {
-      setIsLoading(true)
-      setError(null)
+export function useDeleteDiet() {
+  const queryClient = useQueryClient()
+  return useMutation<void, Error, string>({
+    mutationFn: dietId => api.delete(`/diets/${dietId}`).then(r => r.data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: dietKeys.all })
+      toast.success('Dieta removida com sucesso')
+    },
+    onError: (err: unknown) => {
+      const message =
+        (err as { response?: { data?: { message?: string } } })?.response?.data
+          ?.message || 'Falha ao remover dieta'
+      toast.error(message)
+    },
+  })
+}
 
-      const response = await api.post('/diets', diet, {
-        headers: { Authorization: `Bearer ${token}` },
-      })
-
-      setDiets(prevDiets => [...prevDiets, response.data])
-
-      return response.data
-    } catch (err: any) {
-      console.error('Error creating diet:', err)
-      setError(err.response?.data?.message || 'Failed to create diet')
-      throw err
-    } finally {
-      setIsLoading(false)
-    }
-  }
-
-  /**
-   * Update an existing diet
-   */
-  const updateDiet = async (diet: Partial<DietType>): Promise<DietType> => {
-    try {
-      setIsLoading(true)
-      setError(null)
-
-      const response = await api.put(`/diets/${diet.id}`, diet, {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-      })
-
-      console.log(diet)
-      setDiets(prevDiets =>
-        prevDiets.map(d => (d.id === diet.id ? response.data : d))
-      )
-
-      // Update current diet if it's the one being edited
-      if (currentDiet?.id === diet.id) {
-        setCurrentDiet(response.data)
-      }
-
-      return response.data
-    } catch (err: any) {
-      console.error('Error updating diet:', err)
-      setError(err.response?.data?.message || 'Failed to update diet')
-      throw err
-    } finally {
-      setIsLoading(false)
-    }
-  }
-
-  /**
-   * Delete a diet
-   */
-  const deleteDiet = async (dietId: string): Promise<void> => {
-    try {
-      setIsLoading(true)
-      setError(null)
-
-      await api.delete(`/diets/${dietId}`)
-
-      // Remove the deleted diet from the diets list
-      setDiets(prevDiets => prevDiets.filter(d => d.id !== dietId))
-
-      // Clear current diet if it's the one being deleted
-      if (currentDiet?.id === dietId) {
-        setCurrentDiet(null)
-      }
-    } catch (err: any) {
-      console.error('Error deleting diet:', err)
-      setError(err.response?.data?.message || 'Failed to delete diet')
-      throw err
-    } finally {
-      setIsLoading(false)
-    }
-  }
-
-  const markMealAsCompleted = async (id: string) => {
-    try {
-      setIsLoading(true)
-      setError(null)
-
-      const response = await api.patch(`/diets/${id}/complete`)
-      setDiets(prevDiets => prevDiets.filter(d => d.id !== id))
-
-      return response.data
-    } catch (err: any) {
-      console.error('Error deleting diet:', err)
-      setError(err.response?.data?.message || 'Failed to delete diet')
-      throw err
-    } finally {
-      setIsLoading(false)
-    }
-  }
-
-  return {
-    diets,
-    currentDiet,
-    isLoading,
-    error,
-    getDiets,
-    markMealAsCompleted,
-    getDiet,
-    createDiet,
-    updateDiet,
-    deleteDiet,
-  }
+export function useMarkMealComplete() {
+  const queryClient = useQueryClient()
+  return useMutation<MealType, Error, string>({
+    mutationFn: id =>
+      api.patch<MealType>(`/diets/${id}/complete`).then(r => r.data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: dietKeys.all })
+    },
+    onError: (err: unknown) => {
+      const message =
+        (err as { response?: { data?: { message?: string } } })?.response?.data
+          ?.message || 'Falha ao marcar refeição como completa'
+      toast.error(message)
+    },
+  })
 }

@@ -157,7 +157,7 @@ export default function Login() {
 
                     <div className="mt-2">
                       <Link
-                        to="/password-recovery"
+                        href="/password-recovery"
                         className="text-[12px] text-mainColor"
                       >
                         Forgot password? Click here to recover

@@ -51,7 +51,11 @@ export default function Header() {
       <div className="container flex h-16 items-center justify-between">
         <Link href="/" className="flex items-center space-x-2">
           <img
-            src={logoDivision || '/placeholder.svg'}
+            src={
+              typeof logoDivision === 'string'
+                ? logoDivision
+                : (logoDivision as { src: string }).src
+            }
             alt="GymEvolution Logo"
             width={40}
             height={40}
@@ -87,13 +91,13 @@ export default function Header() {
                 Diet
               </Link>
               <Link
-                to="/professional/list"
+                href="/professional/list"
                 className="transition-colors hover:text-foreground/80"
               >
                 Professionals
               </Link>
               <Link
-                to="/subscription"
+                href="/subscription"
                 className="transition-colors hover:text-foreground/80 flex items-center gap-1 text-sm"
               >
                 Plans <Star className="w-4" />
@@ -190,7 +194,7 @@ export default function Header() {
                     <>
                       <DropdownMenuItem asChild>
                         <Link
-                          to="/purchases"
+                          href="/purchases"
                           className="flex cursor-pointer items-center"
                         >
                           <DollarSign className="mr-2 h-4 w-4" />
@@ -219,7 +223,7 @@ export default function Header() {
                     <>
                       <DropdownMenuItem asChild>
                         <Link
-                          to="/professional/professional-dashboard"
+                          href="/professional/professional-dashboard"
                           className="flex cursor-pointer items-center"
                         >
                           <LayoutDashboardIcon className="mr-2 h-4 w-4" />
@@ -231,7 +235,7 @@ export default function Header() {
                   )}
                   <DropdownMenuItem asChild>
                     <Link
-                      to="/settings/my-informations"
+                      href="/settings/my-informations"
                       className="flex cursor-pointer items-center"
                     >
                       <Settings className="mr-2 h-4 w-4" />
