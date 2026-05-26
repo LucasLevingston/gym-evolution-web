@@ -32,7 +32,12 @@ export interface Feature {
   name: string
   type: FeatureType
 
-  // Optional fields based on feature type
+  isTrainingWeek?: boolean
+  isDiet?: boolean
+  isConsultation?: boolean
+  isReturn?: boolean
+  isFeedback?: boolean
+
   trainingWeekId?: string
   dietId?: string
   feedback?: string
@@ -41,7 +46,6 @@ export interface Feature {
   returnMeetingId?: string
   linkToResolve?: string
 
-  // Relation fields
   Plan?: Plan
   planId?: string
 

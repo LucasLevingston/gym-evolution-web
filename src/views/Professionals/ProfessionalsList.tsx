@@ -13,7 +13,8 @@ import {
   X,
 } from 'lucide-react'
 import Link from 'next/link'
-import { useState } from 'react'
+import { usePathname, useRouter, useSearchParams } from 'next/navigation'
+import { useCallback } from 'react'
 
 import {
   ContainerContent,
@@ -43,96 +44,120 @@ import useUser from '@/hooks/user-hooks'
 import { calculateAverageRating } from '@/lib/utils/calculateAverageRating'
 
 export default function ProfessionalsList() {
-  const [searchTerm, setSearchTerm] = useState('')
+  const router = useRouter()
+  const pathname = usePathname()
+  const searchParams = useSearchParams()
   const { user } = useUser()
 
-  const [selectedSpecialties, setSelectedSpecialties] = useState<string[]>([])
-  const [selectedRoles, setSelectedRoles] = useState<string[]>([])
-  const [selectedLocations, setSelectedLocations] = useState<string[]>([])
-  const [isRemoteOnly, setIsRemoteOnly] = useState<boolean | null>(null)
+  // ---------------------------------------------------------------------------
+  // Read filter state from URL
+  // ---------------------------------------------------------------------------
+  const searchTerm = searchParams.get('q') ?? ''
+  const selectedRoles = searchParams.get('roles')
+    ? searchParams.get('roles')!.split(',').filter(Boolean)
+    : []
+  const selectedSpecialties = searchParams.get('specialties')
+    ? searchParams.get('specialties')!.split(',').filter(Boolean)
+    : []
+  const selectedLocations = searchParams.get('locations')
+    ? searchParams.get('locations')!.split(',').filter(Boolean)
+    : []
+  const remoteParam = searchParams.get('remote')
+  const isRemoteOnly: boolean | null =
+    remoteParam === 'true' ? true : remoteParam === 'false' ? false : null
 
+  // ---------------------------------------------------------------------------
+  // URL update helpers
+  // ---------------------------------------------------------------------------
+  const setParam = useCallback(
+    (key: string, value: string | null) => {
+      const params = new URLSearchParams(searchParams.toString())
+      if (value) params.set(key, value)
+      else params.delete(key)
+      router.replace(`${pathname}?${params.toString()}`, { scroll: false })
+    },
+    [router, pathname, searchParams]
+  )
+
+  const setSearchTerm = (val: string) => setParam('q', val || null)
+
+  const toggleArrayParam = (key: string, current: string[], value: string) => {
+    const next = current.includes(value)
+      ? current.filter(v => v !== value)
+      : [...current, value]
+    setParam(key, next.length ? next.join(',') : null)
+  }
+
+  const resetFilters = () => {
+    const params = new URLSearchParams(searchParams.toString())
+    params.delete('roles')
+    params.delete('specialties')
+    params.delete('locations')
+    params.delete('remote')
+    router.replace(`${pathname}?${params.toString()}`, { scroll: false })
+  }
+
+  // ---------------------------------------------------------------------------
+  // Data
+  // ---------------------------------------------------------------------------
   const { data: professionals = [], isPending: loading } = useProfessionals()
 
-  // Extract unique values for filters
+  // Extract unique filter options from data
   const allSpecialties = new Set<string>()
   const allRoles = new Set<string>()
   const allLocations = new Set<string>()
 
-  professionals?.map(professional => {
-    // Add role
-    if (professional.role) {
+  professionals.forEach(p => {
+    if (p.role)
       allRoles.add(
-        professional.role === 'NUTRITIONIST'
-          ? 'Nutritionist'
-          : 'Personal Trainer'
+        p.role === 'NUTRITIONIST' ? 'Nutritionist' : 'Personal Trainer'
       )
-    }
-
-    // Add location
-    if (professional.location && professional.location !== 'Remote') {
-      allLocations.add(professional.location)
-    }
-
-    // Add specialties
-    if (Array.isArray(professional.specialties)) {
-      professional.specialties.map(spec => allSpecialties.add(spec))
-    }
-    if (professional.specialty) {
-      allSpecialties.add(professional.specialty)
-    }
+    if (p.location && p.location !== 'Remote') allLocations.add(p.location)
+    if (Array.isArray(p.specialties))
+      p.specialties.forEach(s => allSpecialties.add(s))
+    if (p.specialty) allSpecialties.add(p.specialty)
   })
 
-  // Convert to sorted arrays
   const specialtyOptions = Array.from(allSpecialties).sort()
   const roleOptions = Array.from(allRoles).sort()
   const locationOptions = Array.from(allLocations).sort()
 
-  // Count active filters
   const activeFilterCount =
     selectedSpecialties.length +
     selectedRoles.length +
     selectedLocations.length +
     (isRemoteOnly !== null ? 1 : 0)
 
-  const filteredProfessionals = professionals?.filter(professional => {
-    // Search in name, specialty, and specialties array
-    const searchableText = [
-      professional.name,
-      professional.specialty,
-      ...(professional.specialties || []),
-    ]
+  // ---------------------------------------------------------------------------
+  // Client-side filtering (data already cached by TanStack)
+  // ---------------------------------------------------------------------------
+  const filteredProfessionals = professionals.filter(p => {
+    const searchableText = [p.name, p.specialty, ...(p.specialties || [])]
       .join(' ')
       .toLowerCase()
-
     const matchesSearch = searchableText.includes(searchTerm.toLowerCase())
 
-    // Check if matches selected specialties
     const matchesSpecialties =
       selectedSpecialties.length === 0 ||
       selectedSpecialties.some(
         spec =>
-          professional.specialty === spec ||
-          (Array.isArray(professional.specialties) &&
-            professional.specialties.includes(spec))
+          p.specialty === spec ||
+          (Array.isArray(p.specialties) && p.specialties.includes(spec))
       )
 
-    // Check if matches selected roles
     const professionalRole =
-      professional.role === 'NUTRITIONIST' ? 'Nutritionist' : 'Personal Trainer'
+      p.role === 'NUTRITIONIST' ? 'Nutritionist' : 'Personal Trainer'
     const matchesRoles =
       selectedRoles.length === 0 || selectedRoles.includes(professionalRole)
 
-    // Check if matches selected locations
     const matchesLocations =
       selectedLocations.length === 0 ||
-      (professional.location &&
-        selectedLocations.includes(professional.location))
+      (p.location && selectedLocations.includes(p.location))
 
-    // Check if matches remote filter
     const matchesRemote =
       isRemoteOnly === null ||
-      (isRemoteOnly === true && professional.location === 'Remote') ||
-      (isRemoteOnly === false && professional.location !== 'Remote')
+      (isRemoteOnly === true && p.location === 'Remote') ||
+      (isRemoteOnly === false && p.location !== 'Remote')
 
     return (
       matchesSearch &&
@@ -142,27 +167,6 @@ export default function ProfessionalsList() {
       matchesRemote
     )
   })
-
-  // Reset all filters
-  const resetFilters = () => {
-    setSelectedSpecialties([])
-    setSelectedRoles([])
-    setSelectedLocations([])
-    setIsRemoteOnly(null)
-  }
-
-  // Toggle a filter value
-  const toggleFilter = (
-    value: string,
-    currentValues: string[],
-    setValues: React.Dispatch<React.SetStateAction<string[]>>
-  ) => {
-    if (currentValues.includes(value)) {
-      setValues(currentValues.filter(v => v !== value))
-    } else {
-      setValues([...currentValues, value])
-    }
-  }
 
   return (
     <>
@@ -213,11 +217,10 @@ export default function ProfessionalsList() {
                     </div>
 
                     <Accordion type="multiple" className="w-full">
-                      {/* Role Filter */}
                       <AccordionItem value="role">
                         <AccordionTrigger className="py-2">
                           Professional Type
-                          {selectedRoles?.length > 0 && (
+                          {selectedRoles.length > 0 && (
                             <Badge variant="secondary" className="ml-auto mr-2">
                               {selectedRoles.length}
                             </Badge>
@@ -234,10 +237,10 @@ export default function ProfessionalsList() {
                                   id={`role-${role}`}
                                   checked={selectedRoles.includes(role)}
                                   onCheckedChange={() =>
-                                    toggleFilter(
-                                      role,
+                                    toggleArrayParam(
+                                      'roles',
                                       selectedRoles,
-                                      setSelectedRoles
+                                      role
                                     )
                                   }
                                 />
@@ -256,7 +259,7 @@ export default function ProfessionalsList() {
                       <AccordionItem value="location">
                         <AccordionTrigger className="py-2">
                           Location
-                          {(selectedLocations?.length > 0 ||
+                          {(selectedLocations.length > 0 ||
                             isRemoteOnly !== null) && (
                             <Badge variant="secondary" className="ml-auto mr-2">
                               {selectedLocations.length +
@@ -272,10 +275,10 @@ export default function ProfessionalsList() {
                                 checked={isRemoteOnly === true}
                                 onCheckedChange={checked => {
                                   if (checked === true) {
-                                    setIsRemoteOnly(true)
-                                    setSelectedLocations([]) // Clear locations when remote is selected
+                                    setParam('remote', 'true')
+                                    setParam('locations', null)
                                   } else {
-                                    setIsRemoteOnly(null)
+                                    setParam('remote', null)
                                   }
                                 }}
                               />
@@ -292,11 +295,10 @@ export default function ProfessionalsList() {
                                 id="in-person-only"
                                 checked={isRemoteOnly === false}
                                 onCheckedChange={checked => {
-                                  if (checked === true) {
-                                    setIsRemoteOnly(false)
-                                  } else {
-                                    setIsRemoteOnly(null)
-                                  }
+                                  setParam(
+                                    'remote',
+                                    checked === true ? 'false' : null
+                                  )
                                 }}
                               />
                               <Label
@@ -319,10 +321,10 @@ export default function ProfessionalsList() {
                                       location
                                     )}
                                     onCheckedChange={() =>
-                                      toggleFilter(
-                                        location,
+                                      toggleArrayParam(
+                                        'locations',
                                         selectedLocations,
-                                        setSelectedLocations
+                                        location
                                       )
                                     }
                                     disabled={isRemoteOnly ?? undefined}
@@ -339,11 +341,10 @@ export default function ProfessionalsList() {
                         </AccordionContent>
                       </AccordionItem>
 
-                      {/* Specialties Filter */}
                       <AccordionItem value="specialties">
                         <AccordionTrigger className="py-2">
                           Specialties
-                          {selectedSpecialties?.length > 0 && (
+                          {selectedSpecialties.length > 0 && (
                             <Badge variant="secondary" className="ml-auto mr-2">
                               {selectedSpecialties.length}
                             </Badge>
@@ -362,10 +363,10 @@ export default function ProfessionalsList() {
                                     specialty
                                   )}
                                   onCheckedChange={() =>
-                                    toggleFilter(
-                                      specialty,
+                                    toggleArrayParam(
+                                      'specialties',
                                       selectedSpecialties,
-                                      setSelectedSpecialties
+                                      specialty
                                     )
                                   }
                                 />
@@ -387,7 +388,7 @@ export default function ProfessionalsList() {
             </div>
           </div>
 
-          {/* Active filters display */}
+          {/* Active filter chips */}
           {activeFilterCount > 0 && (
             <div className="flex flex-wrap gap-2 mt-4">
               {selectedRoles.map(role => (
@@ -400,7 +401,7 @@ export default function ProfessionalsList() {
                   <X
                     className="h-3 w-3 cursor-pointer"
                     onClick={() =>
-                      setSelectedRoles(selectedRoles.filter(r => r !== role))
+                      toggleArrayParam('roles', selectedRoles, role)
                     }
                   />
                 </Badge>
@@ -411,7 +412,7 @@ export default function ProfessionalsList() {
                   Remote Only
                   <X
                     className="h-3 w-3 cursor-pointer"
-                    onClick={() => setIsRemoteOnly(null)}
+                    onClick={() => setParam('remote', null)}
                   />
                 </Badge>
               )}
@@ -421,7 +422,7 @@ export default function ProfessionalsList() {
                   In-Person Only
                   <X
                     className="h-3 w-3 cursor-pointer"
-                    onClick={() => setIsRemoteOnly(null)}
+                    onClick={() => setParam('remote', null)}
                   />
                 </Badge>
               )}
@@ -436,9 +437,7 @@ export default function ProfessionalsList() {
                   <X
                     className="h-3 w-3 cursor-pointer"
                     onClick={() =>
-                      setSelectedLocations(
-                        selectedLocations.filter(l => l !== location)
-                      )
+                      toggleArrayParam('locations', selectedLocations, location)
                     }
                   />
                 </Badge>
@@ -454,8 +453,10 @@ export default function ProfessionalsList() {
                   <X
                     className="h-3 w-3 cursor-pointer"
                     onClick={() =>
-                      setSelectedSpecialties(
-                        selectedSpecialties.filter(s => s !== specialty)
+                      toggleArrayParam(
+                        'specialties',
+                        selectedSpecialties,
+                        specialty
                       )
                     }
                   />
@@ -478,7 +479,7 @@ export default function ProfessionalsList() {
 
         {loading ? (
           <LoadingSpinner />
-        ) : filteredProfessionals?.length === 0 ? (
+        ) : filteredProfessionals.length === 0 ? (
           <div className="rounded-lg bg-primary/5 p-8 text-center">
             <h3 className="mb-2 text-xl font-semibold">
               No professionals found
@@ -489,7 +490,7 @@ export default function ProfessionalsList() {
           </div>
         ) : (
           <section className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            {filteredProfessionals?.map(professional => (
+            {filteredProfessionals.map(professional => (
               <Card
                 key={professional.id}
                 className="overflow-hidden transition-all hover:shadow-md"
@@ -577,6 +578,7 @@ export default function ProfessionalsList() {
             ))}
           </section>
         )}
+
         {user && user.approvalStatus === 'NOTSOLICITED' && (
           <section className="mt-16 rounded-lg bg-primary/10 p-8 text-center">
             <h2 className="mb-4 text-3xl font-bold text-primary">

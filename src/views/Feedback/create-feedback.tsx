@@ -22,23 +22,28 @@ import { Progress } from '@/components/ui/progress'
 import { Separator } from '@/components/ui/separator'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Textarea } from '@/components/ui/textarea'
-import { useLocation } from '@/hooks/use-location'
+import { usePurchase } from '@/hooks/purchase-hooks'
 import { useNavigate } from '@/hooks/use-navigate'
 import useUser from '@/hooks/user-hooks'
 import api from '@/lib/api'
 import { formatDate } from '@/static'
-import { DietType, MealType } from '@/types/DietType'
-import {
+import type { DietType, MealType } from '@/types/DietType'
+import type { Meeting } from '@/types/MeetingType'
+import type { Feature } from '@/types/PlanType'
+import type {
   ExerciseType,
   TrainingDayType,
   TrainingWeekType,
 } from '@/types/TrainingType'
-import { WeightType } from '@/types/userType'
+import type { WeightType } from '@/types/userType'
 import { zodResolver } from '@hookform/resolvers/zod'
+import { useQuery } from '@tanstack/react-query'
 import {
+  AlertCircle,
   Apple,
   ArrowLeft,
   Calendar,
+  CheckCircle,
   Dumbbell,
   LineChart,
   MessageSquare,
@@ -48,13 +53,12 @@ import {
   User,
   Video,
 } from 'lucide-react'
-import { AlertCircle, CheckCircle } from 'lucide-react'
+import { useSearchParams } from 'next/navigation'
 import { useEffect, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { toast } from 'sonner'
 import { z } from 'zod'
 
-// Definição do schema de validação
 const feedbackSchema = z.object({
   title: z.string().min(3, 'O título deve ter pelo menos 3 caracteres'),
   feedback: z.string().min(10, 'O feedback deve ter pelo menos 10 caracteres'),
@@ -66,38 +70,16 @@ type FeedbackFormData = z.infer<typeof feedbackSchema>
 
 export default function CreateFeedback() {
   const navigate = useNavigate()
-  const location = useLocation()
-  const { user, token } = useUser()
-  const [isLoading, setIsLoading] = useState(false)
+  const { user } = useUser()
+  const [isSubmitting, setIsSubmitting] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [success, setSuccess] = useState(false)
-  const [clientData, setClientData] = useState<any>(null)
-  const [relatedData, setRelatedData] = useState<{
-    trainingWeeks: TrainingWeekType[]
-    diets: DietType[]
-    weights: WeightType[]
-    purchaseInfo: any
-    features: any[]
-    consultations: any[]
-    returns: any[]
-  }>({
-    trainingWeeks: [],
-    diets: [],
-    weights: [],
-    purchaseInfo: null,
-    features: [],
-    consultations: [],
-    returns: [],
-  })
   const [selectedFeatureId, setSelectedFeatureId] = useState<string | null>(
     null
   )
 
-  // Extrair parâmetros da URL
-  const queryParams = new URLSearchParams(location.search)
-  const purchaseId = queryParams.get('purchaseId')
-  // const clientId = queryParams.get('clientId')
-  // const professionalId = queryParams.get('professionalId')
+  const searchParams = useSearchParams()
+  const purchaseId = searchParams.get('purchaseId') ?? ''
 
   const {
     register,
@@ -114,112 +96,75 @@ export default function CreateFeedback() {
     },
   })
 
-  // Buscar dados do cliente, compra e todas as features relacionadas
+  const { data: purchase, isLoading: purchaseLoading } = usePurchase(purchaseId)
+
+  const buyerId = purchase?.buyerId ?? ''
+  const planId = purchase?.planId ?? ''
+
+  const { data: clientData, isLoading: clientLoading } = useQuery({
+    queryKey: ['users', buyerId],
+    queryFn: () => api.get(`/users/${buyerId}`).then(r => r.data),
+    enabled: !!buyerId,
+  })
+
+  const { data: planData, isLoading: planLoading } = useQuery({
+    queryKey: ['plans', planId],
+    queryFn: () => api.get(`/plans/${planId}`).then(r => r.data),
+    enabled: !!planId,
+  })
+
+  const { data: trainingWeeks = [] } = useQuery({
+    queryKey: ['training-weeks', 'user', buyerId],
+    queryFn: () =>
+      api.get(`/training-weeks?userId=${buyerId}`).then(r => r.data ?? []),
+    enabled: !!buyerId,
+  })
+
+  const { data: diets = [] } = useQuery({
+    queryKey: ['diets', 'user', buyerId],
+    queryFn: () => api.get(`/diets?userId=${buyerId}`).then(r => r.data ?? []),
+    enabled: !!buyerId,
+  })
+
+  const { data: weights = [] } = useQuery({
+    queryKey: ['weights', 'user', buyerId],
+    queryFn: () =>
+      api.get(`/weights?userId=${buyerId}`).then(r => r.data ?? []),
+    enabled: !!buyerId,
+  })
+
+  const { data: consultations = [] } = useQuery({
+    queryKey: ['meetings', 'consultation', buyerId],
+    queryFn: () =>
+      api
+        .get(`/meetings?studentId=${buyerId}&type=CONSULTATION`)
+        .then(r => r.data ?? []),
+    enabled: !!buyerId,
+  })
+
+  const { data: returns = [] } = useQuery({
+    queryKey: ['meetings', 'return', buyerId],
+    queryFn: () =>
+      api
+        .get(`/meetings?studentId=${buyerId}&type=RETURN`)
+        .then(r => r.data ?? []),
+    enabled: !!buyerId,
+  })
+
+  const features = planData?.features ?? []
+  const isLoading = purchaseLoading || clientLoading || planLoading
+
   useEffect(() => {
-    const fetchData = async () => {
-      if (!purchaseId) {
-        setError('ID da compra não fornecido')
-        return
-      }
-
-      setIsLoading(true)
-      try {
-        // Buscar dados da compra
-        const purchaseResponse = await api.get(`/purchases/${purchaseId}`, {
-          headers: { Authorization: `Bearer ${token}` },
-        })
-
-        if (!purchaseResponse.data) {
-          throw new Error('Compra não encontrada')
-        }
-
-        const purchase = purchaseResponse.data
-        const buyerId = purchase.buyerId
-        const planId = purchase.planId
-
-        // Buscar dados do cliente
-        const clientResponse = await api.get(`/users/${buyerId}`, {
-          headers: { Authorization: `Bearer ${token}` },
-        })
-
-        if (clientResponse.data) {
-          setClientData(clientResponse.data)
-          // Definir título padrão com nome do cliente
-          setValue(
-            'title',
-            `Avaliação de Progresso - ${clientResponse.data.name}`
-          )
-        }
-
-        // Buscar plano e suas features
-        const planResponse = await api.get(`/plans/${planId}`, {
-          headers: { Authorization: `Bearer ${token}` },
-        })
-
-        if (!planResponse.data || !planResponse.data.features) {
-          throw new Error('Plano ou features não encontrados')
-        }
-
-        const features = planResponse.data.features
-
-        // Buscar treinos relacionados ao cliente
-        const trainingResponse = await api.get(
-          `/training-weeks?userId=${buyerId}`,
-          {
-            headers: { Authorization: `Bearer ${token}` },
-          }
-        )
-
-        // Buscar dietas relacionadas ao cliente
-        const dietResponse = await api.get(`/diets?userId=${buyerId}`, {
-          headers: { Authorization: `Bearer ${token}` },
-        })
-
-        // Buscar histórico de peso do cliente
-        const weightResponse = await api.get(`/weights?userId=${buyerId}`, {
-          headers: { Authorization: `Bearer ${token}` },
-        })
-
-        // Buscar consultas relacionadas
-        const consultationsResponse = await api.get(
-          `/meetings?studentId=${buyerId}&type=CONSULTATION`,
-          {
-            headers: { Authorization: `Bearer ${token}` },
-          }
-        )
-
-        // Buscar retornos relacionados
-        const returnsResponse = await api.get(
-          `/meetings?studentId=${buyerId}&type=RETURN`,
-          {
-            headers: { Authorization: `Bearer ${token}` },
-          }
-        )
-
-        setRelatedData({
-          trainingWeeks: trainingResponse.data || [],
-          diets: dietResponse.data || [],
-          weights: weightResponse.data || [],
-          purchaseInfo: purchase,
-          features: features || [],
-          consultations: consultationsResponse.data || [],
-          returns: returnsResponse.data || [],
-        })
-
-        // Selecionar a primeira feature por padrão
-        if (features && features.length > 0) {
-          setSelectedFeatureId(features[0].id)
-        }
-      } catch (err) {
-        console.error('Erro ao buscar dados:', err)
-        setError('Falha ao carregar dados do cliente ou plano')
-      } finally {
-        setIsLoading(false)
-      }
+    if (clientData?.name) {
+      setValue('title', `Avaliação de Progresso - ${clientData.name}`)
     }
+  }, [clientData?.name, setValue])
 
-    fetchData()
-  }, [purchaseId, token, setValue])
+  useEffect(() => {
+    if (features.length > 0 && !selectedFeatureId) {
+      setSelectedFeatureId(features[0].id)
+    }
+  }, [features, selectedFeatureId])
 
   const onSubmit = async (data: FeedbackFormData) => {
     if (!purchaseId || !selectedFeatureId || !clientData?.id) {
@@ -227,23 +172,16 @@ export default function CreateFeedback() {
       return
     }
 
-    setIsLoading(true)
+    setIsSubmitting(true)
     setError(null)
 
     try {
-      // Atualizar a feature com o feedback
-      const response = await api.patch(
-        `/features/${selectedFeatureId}`,
-        {
-          feedback: data.feedback,
-          dateToResolve: data.dateToResolve || undefined,
-          linkToResolve: data.linkToResolve || undefined,
-          isFeedback: true,
-        },
-        {
-          headers: { Authorization: `Bearer ${token}` },
-        }
-      )
+      const response = await api.patch(`/features/${selectedFeatureId}`, {
+        feedback: data.feedback,
+        dateToResolve: data.dateToResolve || undefined,
+        linkToResolve: data.linkToResolve || undefined,
+        isFeedback: true,
+      })
 
       if (response.data) {
         setSuccess(true)
@@ -251,46 +189,35 @@ export default function CreateFeedback() {
           description: 'O cliente foi notificado sobre seu feedback.',
         })
 
-        // Criar notificação para o cliente
-        await api.post(
-          '/notifications',
-          {
-            title: 'Novo feedback disponível',
-            message: `${user?.name} enviou um feedback sobre seu progresso.`,
-            type: 'FEEDBACK',
-            userId: clientData.id,
-            link: `/feedback/${selectedFeatureId}`,
-          },
-          {
-            headers: { Authorization: `Bearer ${token}` },
-          }
-        )
+        await api.post('/notifications', {
+          title: 'Novo feedback disponível',
+          message: `${user?.name} enviou um feedback sobre seu progresso.`,
+          type: 'FEEDBACK',
+          userId: clientData.id,
+          link: `/feedback/${selectedFeatureId}`,
+        })
 
-        // Redirecionar após 2 segundos
         setTimeout(() => {
           navigate(`/feedback/${selectedFeatureId}`)
         }, 2000)
       }
-    } catch (err: any) {
+    } catch (err) {
+      const message = (err as { response?: { data?: { message?: string } } })
+        ?.response?.data?.message
       console.error('Erro ao enviar feedback:', err)
       toast.error('Falha ao enviar feedback', {
-        description:
-          err.response?.data?.message ||
-          'Ocorreu um erro ao processar sua solicitação',
+        description: message || 'Ocorreu um erro ao processar sua solicitação',
       })
-      setError(err.response?.data?.message || 'Falha ao enviar feedback')
+      setError(message || 'Falha ao enviar feedback')
     } finally {
-      setIsLoading(false)
+      setIsSubmitting(false)
     }
   }
 
-  // Função para calcular o progresso do treino
   const calculateTrainingProgress = () => {
-    if (!relatedData.trainingWeeks || relatedData.trainingWeeks.length === 0)
-      return 0
+    if (!trainingWeeks || trainingWeeks.length === 0) return 0
 
-    const latestTrainingWeek =
-      relatedData.trainingWeeks[relatedData.trainingWeeks.length - 1]
+    const latestTrainingWeek = trainingWeeks[trainingWeeks.length - 1]
 
     if (!latestTrainingWeek || !latestTrainingWeek.trainingDays) return 0
 
@@ -314,11 +241,10 @@ export default function CreateFeedback() {
       : 0
   }
 
-  // Função para calcular o progresso da dieta
   const calculateDietProgress = () => {
-    if (!relatedData.diets || relatedData.diets.length === 0) return 0
+    if (!diets || diets.length === 0) return 0
 
-    const latestDiet = relatedData.diets[relatedData.diets.length - 1]
+    const latestDiet = diets[diets.length - 1]
 
     if (!latestDiet || !latestDiet.meals) return 0
 
@@ -330,11 +256,10 @@ export default function CreateFeedback() {
     return totalMeals > 0 ? Math.round((completedMeals / totalMeals) * 100) : 0
   }
 
-  // Função para calcular a variação de peso
   const calculateWeightChange = () => {
-    if (!relatedData.weights || relatedData.weights.length < 2) return null
+    if (!weights || weights.length < 2) return null
 
-    const sortedWeights = [...relatedData.weights].sort(
+    const sortedWeights = [...weights].sort(
       (a, b) => new Date(a.date).getTime() - new Date(b.date).getTime()
     )
 
@@ -351,8 +276,7 @@ export default function CreateFeedback() {
     }
   }
 
-  // Função para obter o ícone da feature
-  const getFeatureIcon = (feature: any) => {
+  const getFeatureIcon = (feature: Feature) => {
     if (feature.isTrainingWeek)
       return <Dumbbell className="h-4 w-4 text-blue-500" />
     if (feature.isDiet) return <Apple className="h-4 w-4 text-green-500" />
@@ -363,8 +287,7 @@ export default function CreateFeedback() {
     return <MessageSquare className="h-4 w-4 text-gray-500" />
   }
 
-  // Função para obter o tipo da feature como texto
-  const getFeatureType = (feature: any) => {
+  const getFeatureType = (feature: Feature) => {
     const types = []
     if (feature.isTrainingWeek) types.push('Treino')
     if (feature.isDiet) types.push('Dieta')
@@ -404,7 +327,6 @@ export default function CreateFeedback() {
 
       <ContainerContent>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          {/* Coluna principal - Formulário de feedback */}
           <div className="md:col-span-2">
             {error && (
               <Alert variant="destructive" className="mb-6">
@@ -425,7 +347,7 @@ export default function CreateFeedback() {
                     <Input
                       id="title"
                       {...register('title')}
-                      disabled={isLoading}
+                      disabled={isSubmitting}
                     />
                     {errors.title && (
                       <p className="text-sm text-red-500">
@@ -434,11 +356,10 @@ export default function CreateFeedback() {
                     )}
                   </div>
 
-                  {/* Seleção de Feature */}
                   <div className="space-y-2">
                     <Label>Selecione a Feature para Feedback</Label>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                      {relatedData.features.map(feature => (
+                      {features.map((feature: Feature) => (
                         <Button
                           key={feature.id}
                           type="button"
@@ -471,7 +392,6 @@ export default function CreateFeedback() {
                     </TabsList>
 
                     <TabsContent value="progress" className="space-y-6 pt-4">
-                      {/* Resumo do progresso */}
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <Card>
                           <CardHeader className="pb-2">
@@ -518,7 +438,6 @@ export default function CreateFeedback() {
                         </Card>
                       </div>
 
-                      {/* Análise de peso */}
                       {calculateWeightChange() && (
                         <Card>
                           <CardHeader className="pb-2">
@@ -565,7 +484,6 @@ export default function CreateFeedback() {
                         </Card>
                       )}
 
-                      {/* Últimos treinos */}
                       <Card>
                         <CardHeader className="pb-2">
                           <CardTitle className="text-sm font-medium">
@@ -573,12 +491,11 @@ export default function CreateFeedback() {
                           </CardTitle>
                         </CardHeader>
                         <CardContent className="space-y-4">
-                          {relatedData.trainingWeeks &&
-                          relatedData.trainingWeeks.length > 0 ? (
-                            relatedData.trainingWeeks
+                          {trainingWeeks && trainingWeeks.length > 0 ? (
+                            trainingWeeks
                               .slice(-3)
                               .reverse()
-                              .map(week => (
+                              .map((week: TrainingWeekType) => (
                                 <div
                                   key={week.id}
                                   className="border rounded-md p-3"
@@ -622,7 +539,6 @@ export default function CreateFeedback() {
                         </CardContent>
                       </Card>
 
-                      {/* Últimas dietas */}
                       <Card>
                         <CardHeader className="pb-2">
                           <CardTitle className="text-sm font-medium">
@@ -630,11 +546,11 @@ export default function CreateFeedback() {
                           </CardTitle>
                         </CardHeader>
                         <CardContent className="space-y-4">
-                          {relatedData.diets && relatedData.diets.length > 0 ? (
-                            relatedData.diets
+                          {diets && diets.length > 0 ? (
+                            diets
                               .slice(-3)
                               .reverse()
-                              .map(diet => (
+                              .map((diet: DietType) => (
                                 <div
                                   key={diet.id}
                                   className="border rounded-md p-3"
@@ -674,7 +590,6 @@ export default function CreateFeedback() {
                         </CardContent>
                       </Card>
 
-                      {/* Consultas e Retornos */}
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <Card>
                           <CardHeader className="pb-2">
@@ -683,9 +598,8 @@ export default function CreateFeedback() {
                             </CardTitle>
                           </CardHeader>
                           <CardContent className="space-y-2">
-                            {relatedData.consultations &&
-                            relatedData.consultations.length > 0 ? (
-                              relatedData.consultations.map(consultation => (
+                            {consultations && consultations.length > 0 ? (
+                              consultations.map((consultation: Meeting) => (
                                 <div
                                   key={consultation.id}
                                   className="border rounded-md p-2"
@@ -723,9 +637,8 @@ export default function CreateFeedback() {
                             </CardTitle>
                           </CardHeader>
                           <CardContent className="space-y-2">
-                            {relatedData.returns &&
-                            relatedData.returns.length > 0 ? (
-                              relatedData.returns.map(returnMeeting => (
+                            {returns && returns.length > 0 ? (
+                              returns.map((returnMeeting: Meeting) => (
                                 <div
                                   key={returnMeeting.id}
                                   className="border rounded-md p-2"
@@ -766,7 +679,7 @@ export default function CreateFeedback() {
                           {...register('feedback')}
                           rows={10}
                           placeholder="Descreva o progresso do cliente, resultados observados, análise da dieta e treino, recomendações e próximos passos..."
-                          disabled={isLoading}
+                          disabled={isSubmitting}
                         />
                         {errors.feedback && (
                           <p className="text-sm text-red-500">
@@ -784,7 +697,7 @@ export default function CreateFeedback() {
                             id="dateToResolve"
                             type="date"
                             {...register('dateToResolve')}
-                            disabled={isLoading}
+                            disabled={isSubmitting}
                           />
                           {errors.dateToResolve && (
                             <p className="text-sm text-red-500">
@@ -802,7 +715,7 @@ export default function CreateFeedback() {
                             type="url"
                             placeholder="https://exemplo.com"
                             {...register('linkToResolve')}
-                            disabled={isLoading}
+                            disabled={isSubmitting}
                           />
                           {errors.linkToResolve && (
                             <p className="text-sm text-red-500">
@@ -818,9 +731,9 @@ export default function CreateFeedback() {
                   <Button
                     type="submit"
                     className="w-full"
-                    disabled={isLoading || !selectedFeatureId}
+                    disabled={isSubmitting || !selectedFeatureId}
                   >
-                    {isLoading ? 'Enviando...' : 'Enviar Feedback'}
+                    {isSubmitting ? 'Enviando...' : 'Enviar Feedback'}
                     <Save className="ml-2 h-4 w-4" />
                   </Button>
                 </CardFooter>
@@ -828,10 +741,8 @@ export default function CreateFeedback() {
             </form>
           </div>
 
-          {/* Coluna lateral - Informações do cliente e plano */}
           <div>
             <div className="space-y-6">
-              {/* Card de informações do cliente */}
               <Card>
                 <CardHeader>
                   <CardTitle className="text-lg">
@@ -906,31 +817,27 @@ export default function CreateFeedback() {
                 </CardContent>
               </Card>
 
-              {/* Card de plano e features */}
               <Card>
                 <CardHeader>
                   <CardTitle className="text-lg">Plano e Features</CardTitle>
                 </CardHeader>
                 <CardContent>
-                  {relatedData.purchaseInfo ? (
+                  {purchase ? (
                     <div className="space-y-4">
                       <div>
-                        <h3 className="font-medium">
-                          {relatedData.purchaseInfo.Plan?.name}
-                        </h3>
+                        <h3 className="font-medium">{purchase.Plan?.name}</h3>
                         <p className="text-sm text-muted-foreground">
-                          Iniciado em:{' '}
-                          {formatDate(relatedData.purchaseInfo.createdAt)}
+                          Iniciado em: {formatDate(purchase.createdAt)}
                         </p>
                         <Badge
                           className="mt-2"
                           variant={
-                            relatedData.purchaseInfo.status === 'ACTIVE'
+                            purchase.status === 'ACTIVE'
                               ? 'secondary'
                               : 'outline'
                           }
                         >
-                          {relatedData.purchaseInfo.status}
+                          {purchase.status}
                         </Badge>
                       </div>
 
@@ -941,7 +848,7 @@ export default function CreateFeedback() {
                           Features do Plano
                         </h4>
                         <div className="space-y-2">
-                          {relatedData.features.map(feature => (
+                          {features.map((feature: Feature) => (
                             <div
                               key={feature.id}
                               className="flex items-center justify-between"
@@ -970,18 +877,17 @@ export default function CreateFeedback() {
                 </CardContent>
               </Card>
 
-              {/* Card de histórico de peso */}
               <Card>
                 <CardHeader>
                   <CardTitle className="text-lg">Histórico de Peso</CardTitle>
                 </CardHeader>
                 <CardContent>
-                  {relatedData.weights && relatedData.weights.length > 0 ? (
+                  {weights && weights.length > 0 ? (
                     <div className="space-y-3">
-                      {relatedData.weights
+                      {weights
                         .slice(-5)
                         .reverse()
-                        .map(weight => (
+                        .map((weight: WeightType) => (
                           <div
                             key={weight.id}
                             className="flex justify-between items-center text-sm"

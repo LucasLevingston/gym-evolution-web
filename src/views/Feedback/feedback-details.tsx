@@ -29,13 +29,12 @@ import {
 import { Progress } from '@/components/ui/progress'
 import { Separator } from '@/components/ui/separator'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { useFeature } from '@/hooks/use-feedback'
 import { useNavigate } from '@/hooks/use-navigate'
 import useUser from '@/hooks/user-hooks'
 import api from '@/lib/api'
 import { formatDate } from '@/static'
-import { DietType } from '@/types/DietType'
-import { TrainingWeekType, WeightType } from '@/types/TrainingType'
-import { Client } from '@/types/userType'
+import { useQuery } from '@tanstack/react-query'
 import {
   AlertCircle,
   Apple,
@@ -53,154 +52,105 @@ import {
   Video,
 } from 'lucide-react'
 import { useParams } from 'next/navigation'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { toast } from 'sonner'
 
 export default function FeedbackDetails() {
   const { featureId } = useParams()
+  const id = Array.isArray(featureId) ? featureId[0] : (featureId ?? '')
   const navigate = useNavigate()
-  const { user, token } = useUser()
-  const [isLoading, setIsLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
-  const [feature, setFeature] = useState<any>(null)
-  const [relatedData, setRelatedData] = useState<{
-    client: Client | null
-    professional: any
-    purchase: any
-    trainingWeeks: TrainingWeekType[]
-    diets: DietType[]
-    weights: WeightType[]
-    consultations: any[]
-    returns: any[]
-    features: any[]
-  }>({
-    client: null,
-    professional: null,
-    purchase: null,
-    trainingWeeks: [],
-    diets: [],
-    weights: [],
-    consultations: [],
-    returns: [],
-    features: [],
-  })
+  const { user } = useUser()
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false)
 
-  useEffect(() => {
-    const fetchFeature = async () => {
-      if (!featureId) return
+  const {
+    data: feature,
+    isLoading: featureLoading,
+    isError: featureError,
+  } = useFeature(id)
 
-      setIsLoading(true)
-      try {
-        // Buscar dados da feature
-        const response = await api.get(`/features/${featureId}`, {
-          headers: { Authorization: `Bearer ${token}` },
-        })
+  const planId: string = feature?.planId ?? ''
 
-        if (response.data) {
-          setFeature(response.data)
+  const { data: purchasesData = [], isLoading: purchasesLoading } = useQuery({
+    queryKey: ['purchases', 'plan', planId],
+    queryFn: () =>
+      api.get(`/purchases?planId=${planId}`).then(r => r.data ?? []),
+    enabled: !!planId,
+  })
 
-          // Buscar dados do plano
-          const planResponse = await api.get(`/plans/${response.data.planId}`, {
-            headers: { Authorization: `Bearer ${token}` },
-          })
+  const purchase = purchasesData[0] ?? null
+  const buyerId: string = purchase?.buyerId ?? ''
+  const professionalId: string = purchase?.professionalId ?? ''
 
-          // Buscar dados da compra
-          const purchasesResponse = await api.get(
-            `/purchases?planId=${response.data.planId}`,
-            {
-              headers: { Authorization: `Bearer ${token}` },
-            }
-          )
+  const { data: client = null } = useQuery({
+    queryKey: ['users', buyerId],
+    queryFn: () => api.get(`/users/${buyerId}`).then(r => r.data),
+    enabled: !!buyerId,
+  })
 
-          if (!purchasesResponse.data || purchasesResponse.data.length === 0) {
-            throw new Error('Compra não encontrada')
-          }
+  const { data: professional = null } = useQuery({
+    queryKey: ['users', professionalId],
+    queryFn: () => api.get(`/users/${professionalId}`).then(r => r.data),
+    enabled: !!professionalId,
+  })
 
-          const purchase = purchasesResponse.data[0]
-          const buyerId = purchase.buyerId
-          const professionalId = purchase.professionalId
+  const { data: planData } = useQuery({
+    queryKey: ['plans', planId],
+    queryFn: () => api.get(`/plans/${planId}`).then(r => r.data),
+    enabled: !!planId,
+  })
+  const features = planData?.features ?? []
 
-          if (buyerId && professionalId) {
-            // Buscar todas as features do plano
-            const features = planResponse.data?.features || []
+  const { data: trainingWeeks = [] } = useQuery({
+    queryKey: ['training-weeks', 'user', buyerId],
+    queryFn: () =>
+      api.get(`/training-weeks?userId=${buyerId}`).then(r => r.data ?? []),
+    enabled: !!buyerId,
+  })
 
-            // Buscar dados do cliente e profissional
-            const [clientRes, professionalRes] = await Promise.all([
-              api.get(`/users/${buyerId}`, {
-                headers: { Authorization: `Bearer ${token}` },
-              }),
-              api.get(`/users/${professionalId}`, {
-                headers: { Authorization: `Bearer ${token}` },
-              }),
-            ])
+  const { data: diets = [] } = useQuery({
+    queryKey: ['diets', 'user', buyerId],
+    queryFn: () => api.get(`/diets?userId=${buyerId}`).then(r => r.data ?? []),
+    enabled: !!buyerId,
+  })
 
-            // Buscar dados relacionados
-            const [
-              trainingRes,
-              dietRes,
-              weightRes,
-              consultationsRes,
-              returnsRes,
-            ] = await Promise.all([
-              api.get(`/training-weeks?userId=${buyerId}`, {
-                headers: { Authorization: `Bearer ${token}` },
-              }),
-              api.get(`/diets?userId=${buyerId}`, {
-                headers: { Authorization: `Bearer ${token}` },
-              }),
-              api.get(`/weights?userId=${buyerId}`, {
-                headers: { Authorization: `Bearer ${token}` },
-              }),
-              api.get(`/meetings?studentId=${buyerId}&type=CONSULTATION`, {
-                headers: { Authorization: `Bearer ${token}` },
-              }),
-              api.get(`/meetings?studentId=${buyerId}&type=RETURN`, {
-                headers: { Authorization: `Bearer ${token}` },
-              }),
-            ])
+  const { data: weights = [] } = useQuery({
+    queryKey: ['weights', 'user', buyerId],
+    queryFn: () =>
+      api.get(`/weights?userId=${buyerId}`).then(r => r.data ?? []),
+    enabled: !!buyerId,
+  })
 
-            setRelatedData({
-              client: clientRes.data,
-              professional: professionalRes.data,
-              purchase: purchase,
-              trainingWeeks: trainingRes.data || [],
-              diets: dietRes.data || [],
-              weights: weightRes.data || [],
-              consultations: consultationsRes.data || [],
-              returns: returnsRes.data || [],
-              features: features,
-            })
-          }
-        }
-      } catch (err) {
-        console.error('Erro ao buscar feedback:', err)
-        setError('Falha ao carregar dados do feedback')
-      } finally {
-        setIsLoading(false)
-      }
-    }
+  const { data: consultations = [] } = useQuery({
+    queryKey: ['meetings', 'consultation', buyerId],
+    queryFn: () =>
+      api
+        .get(`/meetings?studentId=${buyerId}&type=CONSULTATION`)
+        .then(r => r.data ?? []),
+    enabled: !!buyerId,
+  })
 
-    fetchFeature()
-  }, [featureId, token])
+  const { data: returns = [] } = useQuery({
+    queryKey: ['meetings', 'return', buyerId],
+    queryFn: () =>
+      api
+        .get(`/meetings?studentId=${buyerId}&type=RETURN`)
+        .then(r => r.data ?? []),
+    enabled: !!buyerId,
+  })
+
+  const isLoading = featureLoading || purchasesLoading
+  const error = featureError ? 'Falha ao carregar dados do feedback' : null
 
   const handleDelete = async () => {
     if (!feature) return
 
     try {
-      // Remover o feedback da feature (não excluir a feature)
-      await api.patch(
-        `/features/${feature.id}`,
-        {
-          feedback: '',
-          isFeedback: false,
-          dateToResolve: null,
-          linkToResolve: null,
-        },
-        {
-          headers: { Authorization: `Bearer ${token}` },
-        }
-      )
+      await api.patch(`/features/${feature.id}`, {
+        feedback: '',
+        isFeedback: false,
+        dateToResolve: null,
+        linkToResolve: null,
+      })
 
       toast.success('Feedback excluído com sucesso', {
         description: 'O feedback foi removido permanentemente.',
@@ -217,24 +167,25 @@ export default function FeedbackDetails() {
     }
   }
 
-  // Função para calcular o progresso do treino
   const calculateTrainingProgress = () => {
-    if (!relatedData.trainingWeeks || relatedData.trainingWeeks.length === 0)
-      return 0
+    if (!trainingWeeks || trainingWeeks.length === 0) return 0
 
-    const latestTrainingWeek =
-      relatedData.trainingWeeks[relatedData.trainingWeeks.length - 1]
+    const latestTrainingWeek = trainingWeeks[trainingWeeks.length - 1]
 
     if (!latestTrainingWeek || !latestTrainingWeek.trainingDays) return 0
 
     const totalExercises = latestTrainingWeek.trainingDays.reduce(
-      (total, day) => total + (day.exercises?.length || 0),
+      (total: number, day: { exercises?: { isCompleted?: boolean }[] }) =>
+        total + (day.exercises?.length || 0),
       0
     )
 
     const completedExercises = latestTrainingWeek.trainingDays.reduce(
-      (total, day) =>
-        total + (day.exercises?.filter(ex => ex.isCompleted)?.length || 0),
+      (total: number, day: { exercises?: { isCompleted?: boolean }[] }) =>
+        total +
+        (day.exercises?.filter(
+          (ex: { isCompleted?: boolean }) => ex.isCompleted
+        )?.length || 0),
       0
     )
 
@@ -243,28 +194,29 @@ export default function FeedbackDetails() {
       : 0
   }
 
-  // Função para calcular o progresso da dieta
   const calculateDietProgress = () => {
-    if (!relatedData.diets || relatedData.diets.length === 0) return 0
+    if (!diets || diets.length === 0) return 0
 
-    const latestDiet = relatedData.diets[relatedData.diets.length - 1]
+    const latestDiet = diets[diets.length - 1]
 
     if (!latestDiet || !latestDiet.meals) return 0
 
     const totalMeals = latestDiet.meals.length
     const completedMeals = latestDiet.meals.filter(
-      meal => meal.isCompleted
+      (meal: { isCompleted?: boolean }) => meal.isCompleted
     ).length
 
     return totalMeals > 0 ? Math.round((completedMeals / totalMeals) * 100) : 0
   }
 
-  // Função para calcular a variação de peso
   const calculateWeightChange = () => {
-    if (!relatedData.weights || relatedData.weights.length < 2) return null
+    if (!weights || weights.length < 2) return null
 
-    const sortedWeights = [...relatedData.weights].sort(
-      (a, b) => new Date(a.date).getTime() - new Date(b.date).getTime()
+    const sortedWeights = [...weights].sort(
+      (
+        a: { date: string; weight: string },
+        b: { date: string; weight: string }
+      ) => new Date(a.date).getTime() - new Date(b.date).getTime()
     )
 
     const firstWeight = Number.parseFloat(sortedWeights[0].weight)
@@ -280,7 +232,6 @@ export default function FeedbackDetails() {
     }
   }
 
-  // Função para obter o ícone da feature
   const getFeatureIcon = (feature: any) => {
     if (feature.isTrainingWeek)
       return <Dumbbell className="h-4 w-4 text-blue-500" />
@@ -292,7 +243,6 @@ export default function FeedbackDetails() {
     return <MessageSquare className="h-4 w-4 text-gray-500" />
   }
 
-  // Função para obter o tipo da feature como texto
   const getFeatureType = (feature: any) => {
     const types = []
     if (feature.isTrainingWeek) types.push('Treino')
@@ -310,7 +260,7 @@ export default function FeedbackDetails() {
     )
   }
 
-  if (error || !feature || !feature.feedback) {
+  if (error || !feature || !feature?.feedback) {
     return (
       <ContainerContent>
         <Alert variant="destructive">
@@ -328,7 +278,7 @@ export default function FeedbackDetails() {
     )
   }
 
-  const canEdit = user?.id === relatedData.professional?.id
+  const canEdit = user?.id === professional?.id
 
   return (
     <>
@@ -346,7 +296,7 @@ export default function FeedbackDetails() {
                 variant="outline"
                 onClick={() =>
                   navigate(
-                    `/feedback/create?purchaseId=${relatedData.purchase?.id}&clientId=${relatedData.client?.id}&professionalId=${relatedData.professional?.id}&edit=true`
+                    `/feedback/create?purchaseId=${purchase?.id}&clientId=${client?.id}&professionalId=${professional?.id}&edit=true`
                   )
                 }
               >
@@ -553,31 +503,37 @@ export default function FeedbackDetails() {
                           </CardTitle>
                         </CardHeader>
                         <CardContent className="space-y-2">
-                          {relatedData.consultations &&
-                          relatedData.consultations.length > 0 ? (
-                            relatedData.consultations.map(consultation => (
-                              <div
-                                key={consultation.id}
-                                className="border rounded-md p-2"
-                              >
-                                <div className="flex justify-between items-center">
-                                  <div className="flex items-center">
-                                    <Video className="h-4 w-4 text-amber-500 mr-2" />
-                                    <span className="text-sm">
-                                      {formatDate(consultation.startTime)}
-                                    </span>
+                          {consultations && consultations.length > 0 ? (
+                            consultations.map(
+                              (consultation: {
+                                id: string
+                                startTime: string
+                                status: string
+                                title?: string
+                              }) => (
+                                <div
+                                  key={consultation.id}
+                                  className="border rounded-md p-2"
+                                >
+                                  <div className="flex justify-between items-center">
+                                    <div className="flex items-center">
+                                      <Video className="h-4 w-4 text-amber-500 mr-2" />
+                                      <span className="text-sm">
+                                        {formatDate(consultation.startTime)}
+                                      </span>
+                                    </div>
+                                    <Badge variant="outline">
+                                      {consultation.status}
+                                    </Badge>
                                   </div>
-                                  <Badge variant="outline">
-                                    {consultation.status}
-                                  </Badge>
+                                  {consultation.title && (
+                                    <p className="text-sm text-muted-foreground mt-1">
+                                      {consultation.title}
+                                    </p>
+                                  )}
                                 </div>
-                                {consultation.title && (
-                                  <p className="text-sm text-muted-foreground mt-1">
-                                    {consultation.title}
-                                  </p>
-                                )}
-                              </div>
-                            ))
+                              )
+                            )
                           ) : (
                             <p className="text-sm text-muted-foreground">
                               Nenhuma consulta registrada
@@ -593,31 +549,37 @@ export default function FeedbackDetails() {
                           </CardTitle>
                         </CardHeader>
                         <CardContent className="space-y-2">
-                          {relatedData.returns &&
-                          relatedData.returns.length > 0 ? (
-                            relatedData.returns.map(returnMeeting => (
-                              <div
-                                key={returnMeeting.id}
-                                className="border rounded-md p-2"
-                              >
-                                <div className="flex justify-between items-center">
-                                  <div className="flex items-center">
-                                    <RotateCcw className="h-4 w-4 text-indigo-500 mr-2" />
-                                    <span className="text-sm">
-                                      {formatDate(returnMeeting.startTime)}
-                                    </span>
+                          {returns && returns.length > 0 ? (
+                            returns.map(
+                              (returnMeeting: {
+                                id: string
+                                startTime: string
+                                status: string
+                                title?: string
+                              }) => (
+                                <div
+                                  key={returnMeeting.id}
+                                  className="border rounded-md p-2"
+                                >
+                                  <div className="flex justify-between items-center">
+                                    <div className="flex items-center">
+                                      <RotateCcw className="h-4 w-4 text-indigo-500 mr-2" />
+                                      <span className="text-sm">
+                                        {formatDate(returnMeeting.startTime)}
+                                      </span>
+                                    </div>
+                                    <Badge variant="outline">
+                                      {returnMeeting.status}
+                                    </Badge>
                                   </div>
-                                  <Badge variant="outline">
-                                    {returnMeeting.status}
-                                  </Badge>
+                                  {returnMeeting.title && (
+                                    <p className="text-sm text-muted-foreground mt-1">
+                                      {returnMeeting.title}
+                                    </p>
+                                  )}
                                 </div>
-                                {returnMeeting.title && (
-                                  <p className="text-sm text-muted-foreground mt-1">
-                                    {returnMeeting.title}
-                                  </p>
-                                )}
-                              </div>
-                            ))
+                              )
+                            )
                           ) : (
                             <p className="text-sm text-muted-foreground">
                               Nenhum retorno registrado
@@ -634,11 +596,11 @@ export default function FeedbackDetails() {
                 <div className="flex items-center">
                   <MessageSquare className="h-4 w-4 mr-2 text-muted-foreground" />
                   <span className="text-sm">
-                    Feedback por {relatedData.professional?.name}
+                    Feedback por {professional?.name}
                   </span>
                 </div>
                 <div className="text-sm text-muted-foreground">
-                  Referente ao plano: {relatedData.purchase?.Plan?.name}
+                  Referente ao plano: {purchase?.Plan?.name}
                 </div>
               </CardFooter>
             </Card>
@@ -655,19 +617,17 @@ export default function FeedbackDetails() {
                   </CardTitle>
                 </CardHeader>
                 <CardContent>
-                  {relatedData.client ? (
+                  {client ? (
                     <div className="space-y-4">
                       <div className="flex items-center space-x-4">
                         <Avatar className="h-16 w-16">
                           <AvatarImage
-                            src={
-                              relatedData.client.imageUrl || '/placeholder.svg'
-                            }
-                            alt={relatedData.client.name}
+                            src={client.imageUrl || '/placeholder.svg'}
+                            alt={client.name}
                           />
                           <AvatarFallback>
-                            {relatedData.client.name
-                              ? relatedData.client.name
+                            {client.name
+                              ? client.name
                                   .split(' ')
                                   .map((n: string) => n[0])
                                   .join('')
@@ -677,15 +637,13 @@ export default function FeedbackDetails() {
                           </AvatarFallback>
                         </Avatar>
                         <div>
-                          <h3 className="font-medium">
-                            {relatedData.client.name}
-                          </h3>
+                          <h3 className="font-medium">{client.name}</h3>
                           <p className="text-sm text-muted-foreground">
-                            {relatedData.client.email}
+                            {client.email}
                           </p>
-                          {relatedData.client.phone && (
+                          {client.phone && (
                             <p className="text-sm text-muted-foreground">
-                              {relatedData.client.phone}
+                              {client.phone}
                             </p>
                           )}
                         </div>
@@ -697,23 +655,21 @@ export default function FeedbackDetails() {
                         <div className="flex items-center text-sm">
                           <User className="h-4 w-4 mr-2 text-muted-foreground" />
                           <span>
-                            {relatedData.client.sex || 'N/A'},{' '}
-                            {relatedData.client.currentWeight || 'N/A'}kg,{' '}
-                            {relatedData.client.height || 'N/A'}cm
+                            {client.sex || 'N/A'},{' '}
+                            {client.currentWeight || 'N/A'}kg,{' '}
+                            {client.height || 'N/A'}cm
                           </span>
                         </div>
-                        {relatedData.client.currentBf && (
+                        {client.currentBf && (
                           <div className="flex items-center text-sm">
                             <LineChart className="h-4 w-4 mr-2 text-muted-foreground" />
-                            <span>BF: {relatedData.client.currentBf}%</span>
+                            <span>BF: {client.currentBf}%</span>
                           </div>
                         )}
-                        {relatedData.client.birthDate && (
+                        {client.birthDate && (
                           <div className="flex items-center text-sm">
                             <Calendar className="h-4 w-4 mr-2 text-muted-foreground" />
-                            <span>
-                              {formatDate(relatedData.client.birthDate)}
-                            </span>
+                            <span>{formatDate(client.birthDate)}</span>
                           </div>
                         )}
                       </div>
@@ -732,29 +688,36 @@ export default function FeedbackDetails() {
                   <CardTitle className="text-lg">Histórico de Peso</CardTitle>
                 </CardHeader>
                 <CardContent>
-                  {relatedData.weights && relatedData.weights.length > 0 ? (
+                  {weights && weights.length > 0 ? (
                     <div className="space-y-3">
-                      {relatedData.weights
+                      {weights
                         .slice(-5)
                         .reverse()
-                        .map(weight => (
-                          <div
-                            key={weight.id}
-                            className="flex justify-between items-center text-sm"
-                          >
-                            <span>{formatDate(weight.date)}</span>
-                            <div className="flex items-center">
-                              <span className="font-medium">
-                                {weight.weight} kg
-                              </span>
-                              {weight.bf && (
-                                <span className="text-muted-foreground ml-2">
-                                  ({weight.bf}% BF)
+                        .map(
+                          (weight: {
+                            id: string
+                            date: string
+                            weight: string
+                            bf?: string
+                          }) => (
+                            <div
+                              key={weight.id}
+                              className="flex justify-between items-center text-sm"
+                            >
+                              <span>{formatDate(weight.date)}</span>
+                              <div className="flex items-center">
+                                <span className="font-medium">
+                                  {weight.weight} kg
                                 </span>
-                              )}
+                                {weight.bf && (
+                                  <span className="text-muted-foreground ml-2">
+                                    ({weight.bf}% BF)
+                                  </span>
+                                )}
+                              </div>
                             </div>
-                          </div>
-                        ))}
+                          )
+                        )}
                     </div>
                   ) : (
                     <div className="text-center py-4 text-muted-foreground">
@@ -770,22 +733,31 @@ export default function FeedbackDetails() {
                   <CardTitle className="text-lg">Features do Plano</CardTitle>
                 </CardHeader>
                 <CardContent>
-                  {relatedData.features && relatedData.features.length > 0 ? (
+                  {features && features.length > 0 ? (
                     <div className="space-y-2">
-                      {relatedData.features.map(feat => (
-                        <div
-                          key={feat.id}
-                          className={`flex items-center justify-between p-2 rounded-md ${feat.id === feature.id ? 'bg-muted' : ''}`}
-                        >
-                          <div className="flex items-center">
-                            {getFeatureIcon(feat)}
-                            <span className="ml-2 text-sm">{feat.name}</span>
+                      {features.map(
+                        (feat: {
+                          id: string
+                          name: string
+                          isTrainingWeek?: boolean
+                          isDiet?: boolean
+                          isConsultation?: boolean
+                          isReturn?: boolean
+                        }) => (
+                          <div
+                            key={feat.id}
+                            className={`flex items-center justify-between p-2 rounded-md ${feat.id === feature.id ? 'bg-muted' : ''}`}
+                          >
+                            <div className="flex items-center">
+                              {getFeatureIcon(feat)}
+                              <span className="ml-2 text-sm">{feat.name}</span>
+                            </div>
+                            <Badge variant="outline">
+                              {getFeatureType(feat)}
+                            </Badge>
                           </div>
-                          <Badge variant="outline">
-                            {getFeatureType(feat)}
-                          </Badge>
-                        </div>
-                      ))}
+                        )
+                      )}
                     </div>
                   ) : (
                     <div className="text-center py-4 text-muted-foreground">
@@ -805,12 +777,12 @@ export default function FeedbackDetails() {
                     <h4 className="text-sm font-medium mb-2">
                       Treinos Recentes
                     </h4>
-                    {relatedData.trainingWeeks.length > 0 ? (
+                    {trainingWeeks.length > 0 ? (
                       <div className="space-y-2">
-                        {relatedData.trainingWeeks
+                        {trainingWeeks
                           .slice(-3)
                           .reverse()
-                          .map(week => (
+                          .map((week: { id: string; weekNumber: number }) => (
                             <div
                               key={week.id}
                               className="flex items-center justify-between text-sm"
@@ -843,12 +815,12 @@ export default function FeedbackDetails() {
                     <h4 className="text-sm font-medium mb-2">
                       Dietas Recentes
                     </h4>
-                    {relatedData.diets.length > 0 ? (
+                    {diets.length > 0 ? (
                       <div className="space-y-2">
-                        {relatedData.diets
+                        {diets
                           .slice(-3)
                           .reverse()
-                          .map(diet => (
+                          .map((diet: { id: string; weekNumber: number }) => (
                             <div
                               key={diet.id}
                               className="flex items-center justify-between text-sm"

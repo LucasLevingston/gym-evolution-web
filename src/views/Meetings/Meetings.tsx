@@ -1,6 +1,6 @@
 'use client'
 import moment from 'moment'
-import { useEffect, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Calendar, View, Views, momentLocalizer } from 'react-big-calendar'
 import 'react-big-calendar/lib/css/react-big-calendar.css'
 import { Button } from '@/components/ui/button'
@@ -11,9 +11,9 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from '@/components/ui/tooltip'
-import { useGoogleCalendar } from '@/hooks/use-google-calendar'
+import { api } from '@/lib/api'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { RefreshCw } from 'lucide-react'
-import { toast } from 'sonner'
 
 const localizer = momentLocalizer(moment)
 
@@ -47,80 +47,67 @@ interface CalendarEvent {
   }
 }
 
+const getColorForId = (colorId: string): string => {
+  const colorMap: Record<string, string> = {
+    '1': '#7986cb',
+    '2': '#33b679',
+    '3': '#8e24aa',
+    '4': '#e67c73',
+    '5': '#f6bf26',
+    '6': '#f4511e',
+    '7': '#039be5',
+    '8': '#616161',
+    '9': '#3f51b5',
+    '10': '#0b8043',
+    '11': '#d50000',
+  }
+
+  return colorMap[colorId] || '#1aaa55'
+}
+
+const transformEvents = (
+  googleEvents: GoogleCalendarEvent[] | undefined
+): CalendarEvent[] => {
+  if (!googleEvents || !Array.isArray(googleEvents)) return []
+
+  const transformedEvents = googleEvents.map((event: GoogleCalendarEvent) => ({
+    id: event.id,
+    title: event.summary || 'No Title',
+    start: new Date(event.start?.dateTime || event.start?.date || ''),
+    end: new Date(event.end?.dateTime || event.end?.date || ''),
+    allDay: !event.start?.dateTime,
+    resource: {
+      location: event.location || '',
+      description: event.description || '',
+      color: event.colorId ? getColorForId(event.colorId) : '#1aaa55',
+    },
+  }))
+
+  console.log('Transformed events:', transformedEvents)
+  return transformedEvents
+}
+
 export default function Meetings() {
-  const { getUserCalendar, isLoading } = useGoogleCalendar()
-  const [events, setEvents] = useState<CalendarEvent[]>([])
-  const [refreshing, setRefreshing] = useState<boolean>(false)
+  const queryClient = useQueryClient()
+  const {
+    data: rawCalendarData,
+    isLoading,
+    isFetching,
+  } = useQuery({
+    queryKey: ['calendar-events'],
+    queryFn: () => api.get('/meetings/calendar').then(r => r.data),
+  })
+  const refreshing = isFetching && !isLoading
   const [view, setView] = useState<View>(Views.MONTH)
   const [date, setDate] = useState<Date>(new Date())
 
-  const transformEvents = (
-    googleEvents: GoogleCalendarEvent[] | undefined
-  ): CalendarEvent[] => {
-    if (!googleEvents || !Array.isArray(googleEvents)) return []
-
-    const transformedEvents = googleEvents.map(
-      (event: GoogleCalendarEvent) => ({
-        id: event.id,
-        title: event.summary || 'No Title',
-        start: new Date(event.start?.dateTime || event.start?.date || ''),
-        end: new Date(event.end?.dateTime || event.end?.date || ''),
-        allDay: !event.start?.dateTime,
-        resource: {
-          location: event.location || '',
-          description: event.description || '',
-          color: event.colorId ? getColorForId(event.colorId) : '#1aaa55',
-        },
-      })
-    )
-
-    console.log('Transformed events:', transformedEvents)
-    return transformedEvents
-  }
-
-  const getColorForId = (colorId: string): string => {
-    const colorMap: Record<string, string> = {
-      '1': '#7986cb',
-      '2': '#33b679',
-      '3': '#8e24aa',
-      '4': '#e67c73',
-      '5': '#f6bf26',
-      '6': '#f4511e',
-      '7': '#039be5',
-      '8': '#616161',
-      '9': '#3f51b5',
-      '10': '#0b8043',
-      '11': '#d50000',
-    }
-
-    return colorMap[colorId] || '#1aaa55'
-  }
-
-  const loadCalendarEvents = async (): Promise<void> => {
-    try {
-      setRefreshing(true)
-      const calendarData: GoogleCalendarEvent[] = await getUserCalendar()
-
-      if (calendarData) {
-        const transformedEvents = transformEvents(calendarData)
-        setEvents(transformedEvents)
-      } else {
-        setEvents([])
-      }
-    } catch (err) {
-      console.error('Failed to load calendar events:', err)
-      toast.error('Failed to load calendar events')
-    } finally {
-      setRefreshing(false)
-    }
-  }
-
-  useEffect(() => {
-    loadCalendarEvents()
-  }, [])
+  const events = useMemo(
+    () => transformEvents(rawCalendarData),
+    [rawCalendarData]
+  )
 
   const handleRefresh = (): void => {
-    loadCalendarEvents()
+    queryClient.invalidateQueries({ queryKey: ['calendar-events'] })
   }
 
   const eventPropGetter = (event: CalendarEvent) => {

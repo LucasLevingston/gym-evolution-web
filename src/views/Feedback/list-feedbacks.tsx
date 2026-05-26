@@ -27,9 +27,9 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
+import { useFeedbacksGiven, useFeedbacksReceived } from '@/hooks/use-feedback'
 import { useNavigate } from '@/hooks/use-navigate'
 import useUser from '@/hooks/user-hooks'
-import api from '@/lib/api'
 import { formatDate } from '@/static'
 import {
   ArrowUpDown,
@@ -40,163 +40,181 @@ import {
   PlusCircle,
   Search,
 } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { usePathname, useRouter, useSearchParams } from 'next/navigation'
+import { useMemo } from 'react'
 import { toast } from 'sonner'
 
+// ---------------------------------------------------------------------------
+// Local types
+// ---------------------------------------------------------------------------
+type FeatureType =
+  | 'TRAINING_WEEK'
+  | 'DIET'
+  | 'FEEDBACK'
+  | 'CONSULTATION'
+  | 'RETURN'
+  | 'MATERIALS'
+
+interface FeedbackFeature {
+  id: string
+  name: string
+  type: FeatureType
+  feedback: string | null
+  isFeedback: boolean
+  updatedAt: string
+  linkToResolve?: string | null
+  clientId?: string
+  client?: { id: string; name: string; imageUrl?: string }
+  professional?: { id: string; name: string; imageUrl?: string }
+  [key: string]: unknown
+}
+
+// ---------------------------------------------------------------------------
+// Feature type badge
+// ---------------------------------------------------------------------------
+function getFeatureTypeBadge(feature: FeedbackFeature) {
+  switch (feature.type) {
+    case 'TRAINING_WEEK':
+      return <Badge className="bg-blue-500">Treino</Badge>
+    case 'DIET':
+      return <Badge className="bg-green-500">Dieta</Badge>
+    case 'CONSULTATION':
+      return <Badge className="bg-amber-500">Consulta</Badge>
+    case 'RETURN':
+      return <Badge className="bg-indigo-500">Retorno</Badge>
+    case 'FEEDBACK':
+      return <Badge className="bg-purple-500">Feedback</Badge>
+    default:
+      return <Badge variant="outline">Outro</Badge>
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Component
+// ---------------------------------------------------------------------------
 export default function FeedbackList() {
   const navigate = useNavigate()
-  const { user, token } = useUser()
-  const [feedbacks, setFeedbacks] = useState<any[]>([])
-  const [filteredFeedbacks, setFilteredFeedbacks] = useState<any[]>([])
-  const [isLoading, setIsLoading] = useState(true)
-  const [searchTerm, setSearchTerm] = useState('')
-  const [sortConfig, setSortConfig] = useState<{
-    key: string
-    direction: 'ascending' | 'descending'
-  }>({
-    key: 'updatedAt',
-    direction: 'descending',
-  })
-  const [filterConfig, setFilterConfig] = useState<{
-    type: string | null
-    clientId: string | null
-  }>({
-    type: null,
-    clientId: null,
-  })
+  const { user } = useUser()
+  const isStudent = user?.role === 'STUDENT'
 
-  useEffect(() => {
-    const fetchFeedbacks = async () => {
-      setIsLoading(true)
-      try {
-        // Buscar features com feedback com base no papel do usuário
-        const endpoint =
-          user?.role === 'STUDENT'
-            ? '/features/feedbacks/received'
-            : '/features/feedbacks/given'
+  // URL state
+  const router = useRouter()
+  const pathname = usePathname()
+  const searchParams = useSearchParams()
 
-        const response = await api.get(endpoint, {
-          headers: { Authorization: `Bearer ${token}` },
-        })
+  const searchTerm = searchParams.get('q') ?? ''
+  const filterType = searchParams.get('type')
+  const filterClientId = searchParams.get('clientId')
+  const sortKey = searchParams.get('sort') ?? 'updatedAt'
+  const sortDir = (searchParams.get('dir') ?? 'descending') as
+    | 'ascending'
+    | 'descending'
 
-        if (response.data) {
-          // Filtrar apenas features que têm feedback
-          const feedbackFeatures = response.data.filter(
-            (feature: any) => feature.isFeedback && feature.feedback
-          )
+  function setParam(key: string, value: string | null) {
+    const params = new URLSearchParams(searchParams.toString())
+    if (value) params.set(key, value)
+    else params.delete(key)
+    router.replace(`${pathname}?${params.toString()}`, { scroll: false })
+  }
 
-          setFeedbacks(feedbackFeatures)
-          setFilteredFeedbacks(feedbackFeatures)
-        }
-      } catch (err) {
-        console.error('Erro ao buscar feedbacks:', err)
-        toast.error('Erro ao carregar feedbacks', {
-          description: 'Não foi possível carregar a lista de feedbacks.',
-        })
-      } finally {
-        setIsLoading(false)
-      }
+  // Data fetching
+  const receivedQuery = useFeedbacksReceived()
+  const givenQuery = useFeedbacksGiven()
+
+  const {
+    data: rawData,
+    isLoading,
+    isError,
+  } = isStudent ? receivedQuery : givenQuery
+
+  // Show toast on error (once, not on every render)
+  useMemo(() => {
+    if (isError) {
+      toast.error('Erro ao carregar feedbacks', {
+        description: 'Não foi possível carregar a lista de feedbacks.',
+      })
     }
+  }, [isError])
 
-    fetchFeedbacks()
-  }, [user, token])
+  // All feedbacks: only those that have a feedback field
+  const feedbacks: FeedbackFeature[] = useMemo(() => {
+    if (!rawData) return []
+    return (rawData as FeedbackFeature[]).filter(
+      feature => feature.isFeedback && feature.feedback
+    )
+  }, [rawData])
 
-  // Aplicar filtros e ordenação
-  useEffect(() => {
+  // Filtered + sorted list (client-side)
+  const filteredFeedbacks: FeedbackFeature[] = useMemo(() => {
     let result = [...feedbacks]
 
-    // Aplicar filtro de pesquisa
+    // Search
     if (searchTerm) {
-      const lowerCaseSearch = searchTerm.toLowerCase()
+      const lower = searchTerm.toLowerCase()
       result = result.filter(
-        feedback =>
-          feedback.name.toLowerCase().includes(lowerCaseSearch) ||
-          feedback.feedback.toLowerCase().includes(lowerCaseSearch) ||
-          feedback.client.name.toLowerCase().includes(lowerCaseSearch)
+        f =>
+          f.name?.toLowerCase().includes(lower) ||
+          f.feedback?.toLowerCase().includes(lower) ||
+          f.client?.name?.toLowerCase().includes(lower)
       )
     }
 
-    // Aplicar filtro de tipo
-    if (filterConfig.type !== null) {
-      result = result.filter(feedback => {
-        if (filterConfig.type === 'training') return feedback.isTrainingWeek
-        if (filterConfig.type === 'diet') return feedback.isDiet
-        if (filterConfig.type === 'consultation') return feedback.isConsultation
-        if (filterConfig.type === 'return') return feedback.isReturn
-        return true
+    // Type filter
+    if (filterType) {
+      result = result.filter(f => {
+        switch (filterType) {
+          case 'training':
+            return f.type === 'TRAINING_WEEK'
+          case 'diet':
+            return f.type === 'DIET'
+          case 'consultation':
+            return f.type === 'CONSULTATION'
+          case 'return':
+            return f.type === 'RETURN'
+          default:
+            return true
+        }
       })
     }
 
-    // Aplicar filtro de cliente
-    if (filterConfig.clientId !== null) {
-      result = result.filter(
-        feedback => feedback.clientId === filterConfig.clientId
-      )
+    // Client filter
+    if (filterClientId) {
+      result = result.filter(f => f.clientId === filterClientId)
     }
 
-    // Aplicar ordenação
+    // Sort
     result.sort((a, b) => {
-      if (a[sortConfig.key] < b[sortConfig.key]) {
-        return sortConfig.direction === 'ascending' ? -1 : 1
-      }
-      if (a[sortConfig.key] > b[sortConfig.key]) {
-        return sortConfig.direction === 'ascending' ? 1 : -1
-      }
-      return 0
+      const av = a[sortKey]
+      const bv = b[sortKey]
+      if (av === bv) return 0
+      if (av == null) return sortDir === 'ascending' ? -1 : 1
+      if (bv == null) return sortDir === 'ascending' ? 1 : -1
+      if (av < bv) return sortDir === 'ascending' ? -1 : 1
+      return sortDir === 'ascending' ? 1 : -1
     })
 
-    setFilteredFeedbacks(result)
-  }, [feedbacks, searchTerm, sortConfig, filterConfig])
+    return result
+  }, [feedbacks, searchTerm, filterType, filterClientId, sortKey, sortDir])
 
-  const handleSort = (key: string) => {
-    setSortConfig({
-      key,
-      direction:
-        sortConfig.key === key && sortConfig.direction === 'ascending'
-          ? 'descending'
-          : 'ascending',
-    })
-  }
+  // Unique clients for filter dropdown
+  const uniqueClients = useMemo(() => {
+    const seen = new Set<string>()
+    return feedbacks.reduce<{ id: string; name: string }[]>((acc, f) => {
+      if (f.clientId && !seen.has(f.clientId)) {
+        seen.add(f.clientId)
+        acc.push({ id: f.clientId, name: f.client?.name ?? 'Cliente' })
+      }
+      return acc
+    }, [])
+  }, [feedbacks])
 
-  const handleFilterType = (type: string | null) => {
-    setFilterConfig(prev => ({
-      ...prev,
-      type,
-    }))
-  }
-
-  const handleFilterClient = (clientId: string | null) => {
-    setFilterConfig(prev => ({
-      ...prev,
-      clientId,
-    }))
-  }
-
-  // Obter lista única de clientes para o filtro
-  const uniqueClients = Array.from(
-    new Set(feedbacks.map(feedback => feedback.clientId))
-  ).map(clientId => {
-    const feedback = feedbacks.find(f => f.clientId === clientId)
-    return {
-      id: clientId,
-      name: feedback?.client?.name || 'Cliente',
-    }
-  })
-
-  // Função para determinar o tipo de badge
-  const getFeatureTypeBadge = (feature: any) => {
-    if (feature.isTrainingWeek && feature.isDiet) {
-      return <Badge className="bg-purple-500">Treino e Dieta</Badge>
-    } else if (feature.isTrainingWeek) {
-      return <Badge className="bg-blue-500">Treino</Badge>
-    } else if (feature.isDiet) {
-      return <Badge className="bg-green-500">Dieta</Badge>
-    } else if (feature.isConsultation) {
-      return <Badge className="bg-amber-500">Consulta</Badge>
-    } else if (feature.isReturn) {
-      return <Badge className="bg-indigo-500">Retorno</Badge>
+  // Handlers
+  function handleSort(key: string) {
+    if (sortKey === key) {
+      setParam('dir', sortDir === 'ascending' ? 'descending' : 'ascending')
     } else {
-      return <Badge variant="outline">Outro</Badge>
+      setParam('sort', key)
+      setParam('dir', 'descending')
     }
   }
 
@@ -205,7 +223,7 @@ export default function FeedbackList() {
       <ContainerHeader>
         <ContainerTitle>Feedbacks</ContainerTitle>
         <section className="flex gap-2">
-          {user?.role !== 'STUDENT' && (
+          {!isStudent && (
             <Button onClick={() => navigate('/feedback/create')}>
               Criar Novo Feedback
               <PlusCircle className="ml-2 h-4 w-4" />
@@ -219,9 +237,7 @@ export default function FeedbackList() {
           <CardHeader>
             <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
               <CardTitle>
-                {user?.role === 'STUDENT'
-                  ? 'Feedbacks Recebidos'
-                  : 'Feedbacks Enviados'}
+                {isStudent ? 'Feedbacks Recebidos' : 'Feedbacks Enviados'}
               </CardTitle>
               <div className="flex items-center gap-2">
                 <div className="relative">
@@ -231,7 +247,7 @@ export default function FeedbackList() {
                     placeholder="Buscar feedbacks..."
                     className="pl-8 w-full md:w-[250px]"
                     value={searchTerm}
-                    onChange={e => setSearchTerm(e.target.value)}
+                    onChange={e => setParam('q', e.target.value || null)}
                   />
                 </div>
 
@@ -244,43 +260,43 @@ export default function FeedbackList() {
                   <DropdownMenuContent align="end" className="w-56">
                     <DropdownMenuLabel>Filtrar por Tipo</DropdownMenuLabel>
                     <DropdownMenuSeparator />
-                    <DropdownMenuItem onClick={() => handleFilterType(null)}>
+                    <DropdownMenuItem onClick={() => setParam('type', null)}>
                       Todos os tipos
                     </DropdownMenuItem>
                     <DropdownMenuItem
-                      onClick={() => handleFilterType('training')}
+                      onClick={() => setParam('type', 'training')}
                     >
                       Treino
                     </DropdownMenuItem>
-                    <DropdownMenuItem onClick={() => handleFilterType('diet')}>
+                    <DropdownMenuItem onClick={() => setParam('type', 'diet')}>
                       Dieta
                     </DropdownMenuItem>
                     <DropdownMenuItem
-                      onClick={() => handleFilterType('consultation')}
+                      onClick={() => setParam('type', 'consultation')}
                     >
                       Consulta
                     </DropdownMenuItem>
                     <DropdownMenuItem
-                      onClick={() => handleFilterType('return')}
+                      onClick={() => setParam('type', 'return')}
                     >
                       Retorno
                     </DropdownMenuItem>
 
-                    {user?.role !== 'STUDENT' && uniqueClients.length > 0 && (
+                    {!isStudent && uniqueClients.length > 0 && (
                       <>
                         <DropdownMenuSeparator />
                         <DropdownMenuLabel>
                           Filtrar por Cliente
                         </DropdownMenuLabel>
                         <DropdownMenuItem
-                          onClick={() => handleFilterClient(null)}
+                          onClick={() => setParam('clientId', null)}
                         >
                           Todos os clientes
                         </DropdownMenuItem>
                         {uniqueClients.map(client => (
                           <DropdownMenuItem
                             key={client.id}
-                            onClick={() => handleFilterClient(client.id)}
+                            onClick={() => setParam('clientId', client.id)}
                           >
                             {client.name}
                           </DropdownMenuItem>
@@ -292,6 +308,7 @@ export default function FeedbackList() {
               </div>
             </div>
           </CardHeader>
+
           <CardContent>
             {isLoading ? (
               <LoadingSpinner />
@@ -311,7 +328,7 @@ export default function FeedbackList() {
                         </Button>
                       </TableHead>
                       <TableHead>
-                        {user?.role === 'STUDENT' ? 'Profissional' : 'Cliente'}
+                        {isStudent ? 'Profissional' : 'Cliente'}
                       </TableHead>
                       <TableHead>
                         <Button
@@ -351,24 +368,24 @@ export default function FeedbackList() {
                             <Avatar className="h-8 w-8 mr-2">
                               <AvatarImage
                                 src={
-                                  user?.role === 'STUDENT'
+                                  isStudent
                                     ? feature.professional?.imageUrl
                                     : feature.client?.imageUrl
                                 }
                                 alt={
-                                  user?.role === 'STUDENT'
+                                  isStudent
                                     ? feature.professional?.name
                                     : feature.client?.name
                                 }
                               />
                               <AvatarFallback>
-                                {user?.role === 'STUDENT'
+                                {isStudent
                                   ? feature.professional?.name?.charAt(0) || 'P'
                                   : feature.client?.name?.charAt(0) || 'C'}
                               </AvatarFallback>
                             </Avatar>
                             <span>
-                              {user?.role === 'STUDENT'
+                              {isStudent
                                 ? feature.professional?.name
                                 : feature.client?.name}
                             </span>
@@ -404,7 +421,10 @@ export default function FeedbackList() {
                                 size="sm"
                                 onClick={e => {
                                   e.stopPropagation()
-                                  window.open(feature.linkToResolve, '_blank')
+                                  window.open(
+                                    feature.linkToResolve ?? undefined,
+                                    '_blank'
+                                  )
                                 }}
                               >
                                 <ExternalLink className="h-3 w-3 mr-1" />
@@ -425,15 +445,13 @@ export default function FeedbackList() {
                   Nenhum feedback encontrado
                 </h3>
                 <p className="text-muted-foreground mt-1">
-                  {searchTerm ||
-                  filterConfig.type !== null ||
-                  filterConfig.clientId !== null
+                  {searchTerm || filterType || filterClientId
                     ? 'Tente ajustar seus filtros de busca'
-                    : user?.role === 'STUDENT'
+                    : isStudent
                       ? 'Você ainda não recebeu nenhum feedback'
                       : 'Você ainda não enviou nenhum feedback'}
                 </p>
-                {user?.role !== 'STUDENT' && (
+                {!isStudent && (
                   <Button
                     onClick={() => navigate('/feedback/create')}
                     className="mt-4"

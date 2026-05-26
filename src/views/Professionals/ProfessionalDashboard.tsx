@@ -20,7 +20,7 @@ import {
   Video,
 } from 'lucide-react'
 import Link from 'next/link'
-import { useEffect, useState } from 'react'
+import { useMemo } from 'react'
 
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -35,113 +35,47 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 
 import useUser from '@/hooks/user-hooks'
-import type { Purchase } from '@/types/PurchaseType'
 
 import PurchaseWorkflowCard from '@/components/purchase-workflow/purchase-workflow-card'
-import { Task } from '@/types/ProfessionalType'
-
-interface Activity {
-  type: 'meeting' | 'plan' | 'payment' | 'message' | 'analytics'
-  title: string
-  description: string
-  time: string
-}
 
 export default function ProfessionalDashboard() {
   const { user } = useUser()
-  const [purchases, setPurchases] = useState<Purchase[]>([])
-  const [tasks, setTasks] = useState<Task[]>([])
-  const [activities, setActivities] = useState<Activity[]>([])
-  const [isLoading, setIsLoading] = useState(true)
-  const [tasksLoading, setTasksLoading] = useState(true)
-  const [stats, setStats] = useState({
-    totalStudents: 0,
-    activeStudents: 0,
-    pendingTasks: 0,
-    monthlyRevenue: 0,
-    upcomingMeetings: 0,
-  })
 
-  useEffect(() => {
-    const fetchPurchases = async () => {
-      if (!user?.id) return
+  const purchases = useMemo(() => user?.purchases ?? [], [user?.purchases])
+  const tasks = useMemo(() => user?.tasks ?? [], [user?.tasks])
 
-      try {
-        setIsLoading(true)
-        const purchaseData = user.purchases
-        setPurchases(purchaseData)
-
-        // Calculate statistics
-        const uniqueStudents = new Set(
-          purchaseData.map((p: Purchase) => p.buyerId)
-        ).size
-        const activeStudents = new Set(
-          purchaseData
-            .filter((p: Purchase) => p.status === 'ACTIVE')
-            .map((p: Purchase) => p.buyerId)
-        ).size
-
-        const upcomingMeetings = tasks.filter(
-          task => task.type === 'CONSULTATION'
-        ).length
-
-        const monthlyRevenue = purchaseData?.reduce(
-          (sum: number, p: Purchase) => sum + (p.amount || 0),
-          0
-        )
-
-        setStats({
-          totalStudents: uniqueStudents,
-          activeStudents: activeStudents,
-          pendingTasks: 0, // Will be updated after fetching tasks
-          monthlyRevenue: monthlyRevenue,
-          upcomingMeetings: upcomingMeetings,
-        })
-      } catch (error) {
-        console.error('Error fetching purchases:', error)
-      } finally {
-        setIsLoading(false)
-      }
+  const stats = useMemo(() => {
+    const uniqueStudents = new Set(purchases.map(p => p.buyerId)).size
+    const activeStudents = new Set(
+      purchases.filter(p => p.status === 'ACTIVE').map(p => p.buyerId)
+    ).size
+    const upcomingMeetings = tasks.filter(t => t.type === 'CONSULTATION').length
+    const monthlyRevenue = purchases.reduce(
+      (sum, p) => sum + (p.amount || 0),
+      0
+    )
+    const pendingTasks = tasks.filter(t => t.status === 'PENDING').length
+    return {
+      totalStudents: uniqueStudents,
+      activeStudents,
+      pendingTasks,
+      monthlyRevenue,
+      upcomingMeetings,
     }
+  }, [purchases, tasks])
 
-    fetchPurchases()
-  }, [user?.id])
+  const activities = useMemo(
+    () =>
+      tasks.map(task => ({
+        type: mapTaskTypeToActivityType(task.type),
+        title: task.title,
+        description: `${task.description} para ${task.clientName}`,
+        time: task.dueDate ? formatDate(task.dueDate) : 'Sem prazo definido',
+      })),
+    [tasks]
+  )
 
-  useEffect(() => {
-    const fetchTasks = async () => {
-      if (!user?.id) return
-
-      try {
-        setTasksLoading(true)
-        const tasksData = user.tasks
-        if (!tasksData) throw new Error('Error on get tasks')
-
-        setTasks(tasksData)
-
-        const pendingTasksCount = tasksData?.filter(
-          task => task.status === 'PENDING'
-        ).length
-        setStats(prev => ({
-          ...prev,
-          pendingTasks: pendingTasksCount,
-        }))
-
-        const activityData = tasksData.map(task => ({
-          type: mapTaskTypeToActivityType(task.type),
-          title: task.title,
-          description: `${task.description} para ${task.clientName}`,
-          time: task.dueDate ? formatDate(task.dueDate) : 'Sem prazo definido',
-        }))
-        setActivities(activityData)
-      } catch (error) {
-        console.error('Error fetching tasks:', error)
-      } finally {
-        setTasksLoading(false)
-      }
-    }
-
-    fetchTasks()
-  }, [user?.id])
+  const isLoading = !user
 
   // Group purchases by status
   const activeWorkflows = purchases?.filter(p => p.status === 'ACTIVE')
@@ -208,7 +142,7 @@ export default function ProfessionalDashboard() {
             <ClipboardList className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            {isLoading || tasksLoading ? (
+            {isLoading ? (
               <div className="flex items-center justify-center h-10">
                 <Loader2 className="h-4 w-4 animate-spin" />
               </div>
@@ -275,7 +209,7 @@ export default function ProfessionalDashboard() {
       </div>
 
       {/* Required Tasks */}
-      {isLoading || tasksLoading ? (
+      {isLoading ? (
         <Card>
           <CardContent className="flex items-center justify-center py-10">
             <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
@@ -471,7 +405,7 @@ export default function ProfessionalDashboard() {
                 Nenhuma atividade recente encontrada
               </p>
             </div>
-          ) : isLoading || tasksLoading ? (
+          ) : isLoading ? (
             <div className="flex items-center justify-center py-10">
               <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
             </div>
