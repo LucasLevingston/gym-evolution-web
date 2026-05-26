@@ -20,7 +20,7 @@ import {
   Utensils,
 } from 'lucide-react'
 import Link from 'next/link'
-import { useEffect, useState } from 'react'
+import { useMemo } from 'react'
 
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Badge } from '@/components/ui/badge'
@@ -65,14 +65,20 @@ const itemVariants = {
   },
 }
 
+const calculateCaloriesBurned = (user: UserType) => {
+  const completedWorkouts =
+    user.trainingWeeks?.reduce(
+      (total, week) =>
+        total +
+        (week.trainingDays?.filter(day => day.isCompleted)?.length || 0),
+      0
+    ) || 0
+
+  return completedWorkouts * 300
+}
+
 export default function Home() {
   const { user } = useUser()
-  const [stats, setStats] = useState({
-    completedWorkouts: 0,
-    totalWorkouts: 0,
-    caloriesBurned: 0,
-    weightProgress: 0,
-  })
 
   const isAdmin = user?.role === 'ADMIN'
 
@@ -86,40 +92,14 @@ export default function Home() {
     ? user.diets.find(diet => diet.isCurrent)
     : null
 
-  useEffect(() => {
-    if (isStudent && user) {
-      const completedWorkouts =
-        user.trainingWeeks?.reduce(
-          (total, week) =>
-            total +
-            (week.trainingDays?.filter(day => day.isCompleted)?.length || 0),
-          0
-        ) || 0
-
-      const totalWorkouts =
-        user.trainingWeeks?.reduce(
-          (total, week) => total + (week.trainingDays?.length || 0),
-          0
-        ) || 0
-
-      const weightProgress =
-        user.oldWeights && user.oldWeights.length > 1
-          ? Number.parseFloat(user.oldWeights[0].weight) -
-            Number.parseFloat(
-              user.oldWeights[user.oldWeights.length - 1].weight
-            )
-          : 0
-
-      setStats({
-        completedWorkouts,
-        totalWorkouts,
-        caloriesBurned: calculateCaloriesBurned(user),
-        weightProgress: Math.abs(weightProgress),
-      })
-    }
-  }, [user, isStudent])
-
-  const calculateCaloriesBurned = (user: UserType) => {
+  const stats = useMemo(() => {
+    if (!isStudent || !user)
+      return {
+        completedWorkouts: 0,
+        totalWorkouts: 0,
+        caloriesBurned: 0,
+        weightProgress: 0,
+      }
     const completedWorkouts =
       user.trainingWeeks?.reduce(
         (total, week) =>
@@ -127,9 +107,23 @@ export default function Home() {
           (week.trainingDays?.filter(day => day.isCompleted)?.length || 0),
         0
       ) || 0
-
-    return completedWorkouts * 300
-  }
+    const totalWorkouts =
+      user.trainingWeeks?.reduce(
+        (total, week) => total + (week.trainingDays?.length || 0),
+        0
+      ) || 0
+    const weightProgress =
+      user.oldWeights && user.oldWeights.length > 1
+        ? Number.parseFloat(user.oldWeights[0].weight) -
+          Number.parseFloat(user.oldWeights[user.oldWeights.length - 1].weight)
+        : 0
+    return {
+      completedWorkouts,
+      totalWorkouts,
+      caloriesBurned: calculateCaloriesBurned(user),
+      weightProgress: Math.abs(weightProgress),
+    }
+  }, [user, isStudent])
 
   // Render different hero sections based on user role
   const renderHeroSection = () => {

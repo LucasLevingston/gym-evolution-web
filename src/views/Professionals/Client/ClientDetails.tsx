@@ -15,24 +15,18 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useNavigate } from '@/hooks/use-navigate'
 import useUser from '@/hooks/user-hooks'
 import { getInitials } from '@/lib/utils/getInitias'
-import { Client } from '@/types/userType'
 import { Calendar, DollarSign, Mail, Phone } from 'lucide-react'
 import { useParams } from 'next/navigation'
-import { useEffect, useState } from 'react'
+import { useMemo } from 'react'
 
 export default function ClientDetails() {
   const navigate = useNavigate()
-  const [client, setClient] = useState<Client | null>(null)
   const { user } = useUser()
   const { clientId } = useParams()
-
-  useEffect(() => {
-    const findClient = user?.clients?.find(({ id }) => id === clientId)
-    if (!findClient) {
-      throw new Error('Client not found')
-    }
-    setClient(findClient)
-  })
+  const client = useMemo(
+    () => user?.clients?.find(({ id }) => id === clientId) ?? null,
+    [user?.clients, clientId]
+  )
 
   return (
     <>

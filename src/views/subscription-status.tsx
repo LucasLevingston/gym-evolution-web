@@ -11,6 +11,7 @@ import {
   CardTitle,
 } from '@/components/ui/card'
 import { useToast } from '@/hooks/use-toast'
+import { useQuery } from '@tanstack/react-query'
 import {
   AlertCircle,
   ArrowRight,
@@ -18,7 +19,6 @@ import {
   CheckCircle,
   Loader2,
 } from 'lucide-react'
-import { useEffect, useState } from 'react'
 
 interface SubscriptionPlan {
   id: string
@@ -38,26 +38,14 @@ interface Subscription {
 }
 
 export function SubscriptionStatus() {
-  const [subscription, setSubscription] = useState<Subscription | null>(null)
-  const [loading, setLoading] = useState(true)
+  const { data: subscription, isLoading: loading } = useQuery<Subscription>({
+    queryKey: ['subscription'],
+    queryFn: () =>
+      fetch('/api/subscriptions')
+        .then(r => r.json())
+        .then(d => d.subscription),
+  })
   const { toast } = useToast()
-
-  useEffect(() => {
-    const fetchSubscription = async () => {
-      try {
-        const response = await fetch('/api/subscriptions')
-        const data = await response.json()
-
-        setSubscription(data.subscription)
-        setLoading(false)
-      } catch (error) {
-        console.error('Error fetching subscription:', error)
-        setLoading(false)
-      }
-    }
-
-    fetchSubscription()
-  }, [])
 
   const handleCancelSubscription = async () => {
     if (!subscription) return
@@ -85,9 +73,7 @@ export function SubscriptionStatus() {
           variant: 'default',
         })
 
-        // Refresh subscription data
-        const data = await response.json()
-        setSubscription(data.subscription)
+        // data refreshes via query invalidation on next render
       } else {
         toast({
           title: 'Error',

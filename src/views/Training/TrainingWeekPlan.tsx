@@ -9,64 +9,47 @@ import { TrainingWeekCard } from '@/components/training/training-week-card'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { CardContent } from '@/components/ui/card'
-import {
-  getCurrentTrainingDay,
-  getCurrentWeekInfo,
-  isCurrentWeek,
-} from '@/hooks/training-hooks'
+import { getCurrentWeekInfo, isCurrentWeek } from '@/hooks/training-hooks'
 import { useNavigate } from '@/hooks/use-navigate'
 import useUser from '@/hooks/user-hooks'
 import { formatDate } from '@/static'
-import type { TrainingDayType, TrainingWeekType } from '@/types/TrainingType'
 import { Calendar, History, PlusCircle } from 'lucide-react'
 import { useParams } from 'next/navigation'
-import { useEffect, useState } from 'react'
+import { useMemo } from 'react'
 
 export default function TrainingWeekPlan() {
   const { user } = useUser()
   const navigate = useNavigate()
-  const [trainingWeek, setTrainingWeek] = useState<TrainingWeekType | null>(
-    null
-  )
-  const [currentTrainingDay, setCurrentTrainingDay] =
-    useState<TrainingDayType | null>(null)
-  const [loading, setLoading] = useState(false)
   const { trainingWeekId } = useParams()
 
-  useEffect(() => {
-    const fetchTrainingWeek = async () => {
-      if (trainingWeekId) {
-        const data = user?.trainingWeeks.find(({ id }) => id === trainingWeekId)
-        if (data) {
-          setTrainingWeek(data)
-        }
+  const id = Array.isArray(trainingWeekId)
+    ? trainingWeekId[0]
+    : (trainingWeekId ?? '')
 
-        return
-      }
+  const { trainingWeek, currentTrainingDay } = useMemo(() => {
+    if (!user?.trainingWeeks)
+      return { trainingWeek: null, currentTrainingDay: null }
 
-      if (user?.trainingWeeks && user.trainingWeeks.length > 0) {
-        const weekInfo = getCurrentWeekInfo(user.trainingWeeks)
-
-        if (weekInfo) {
-          setTrainingWeek(weekInfo.week)
-          setCurrentTrainingDay(weekInfo.day)
-        } else {
-          const currentWeek = user.trainingWeeks.find(trainingWeek => {
-            if (!trainingWeek.startDate) return false
-            return isCurrentWeek(trainingWeek.startDate, trainingWeek.endDate)
-          })
-
-          if (currentWeek) {
-            setTrainingWeek(currentWeek)
-            setCurrentTrainingDay(getCurrentTrainingDay(currentWeek))
-          }
-        }
-      }
-      setLoading(false)
+    if (id) {
+      const week = user.trainingWeeks.find(w => w.id === id) ?? null
+      return { trainingWeek: week, currentTrainingDay: null }
     }
 
-    fetchTrainingWeek()
-  }, [user, trainingWeekId])
+    if (user.trainingWeeks.length > 0) {
+      const weekInfo = getCurrentWeekInfo(user.trainingWeeks)
+      if (weekInfo)
+        return { trainingWeek: weekInfo.week, currentTrainingDay: weekInfo.day }
+
+      const currentWeek =
+        user.trainingWeeks.find(
+          w => w.startDate && isCurrentWeek(w.startDate, w.endDate)
+        ) ?? null
+      if (currentWeek)
+        return { trainingWeek: currentWeek, currentTrainingDay: null }
+    }
+
+    return { trainingWeek: null, currentTrainingDay: null }
+  }, [user?.trainingWeeks, id])
 
   return (
     <>
@@ -91,7 +74,7 @@ export default function TrainingWeekPlan() {
       </ContainerHeader>
 
       <ContainerContent>
-        {loading && (
+        {!trainingWeek && !user && (
           <CardContent className="flex items-center justify-center p-12">
             <div className="animate-pulse text-center">
               <p className="text-muted-foreground">Loading your training...</p>

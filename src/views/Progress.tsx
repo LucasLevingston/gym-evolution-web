@@ -9,25 +9,14 @@ import { TrainingProgressChart } from '@/components/progress/TraininProgressChar
 import { WeightChart } from '@/components/progress/WeightChart'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import useUser from '@/hooks/user-hooks'
-import type { TrainingWeekType } from '@/types/TrainingType'
 import type { WeightType } from '@/types/userType'
-import { useEffect, useState } from 'react'
 
 export default function Progress() {
   const { user, updateUser } = useUser()
-  const [weights, setWeights] = useState<WeightType[]>([])
-  const [trainingWeeks, setTrainingWeeks] = useState<TrainingWeekType[]>([])
-
-  useEffect(() => {
-    if (user) {
-      setWeights(user.oldWeights || [])
-      setTrainingWeeks(user.trainingWeeks || [])
-    }
-  }, [user])
+  const weights = user?.oldWeights ?? []
+  const trainingWeeks = user?.trainingWeeks ?? []
 
   const handleDataChange = async (newWeights: WeightType[]) => {
-    setWeights(newWeights)
-
     if (user) {
       try {
         const updatedUser = {

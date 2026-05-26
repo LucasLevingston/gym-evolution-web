@@ -15,7 +15,8 @@ import {
   XCircle,
 } from 'lucide-react'
 import Link from 'next/link'
-import { useEffect, useState } from 'react'
+import { usePathname, useRouter, useSearchParams } from 'next/navigation'
+import { useCallback, useMemo, useState } from 'react'
 
 import { ContainerContent } from '@/components/Container'
 import LoadingSpinner from '@/components/LoadingSpinner'
@@ -54,12 +55,26 @@ import {
 import useUser from '@/hooks/user-hooks'
 import { formatDate } from '@/static'
 import type { Purchase } from '@/types/PurchaseType'
-import { useMemo } from 'react'
 
 export default function Purchases() {
-  const [searchQuery, setSearchQuery] = useState('')
-  const [statusFilter, setStatusFilter] = useState('all')
-  const [sortBy, setSortBy] = useState('newest')
+  const router = useRouter()
+  const pathname = usePathname()
+  const searchParams = useSearchParams()
+
+  const searchQuery = searchParams.get('q') ?? ''
+  const statusFilter = searchParams.get('status') ?? 'all'
+  const sortBy = searchParams.get('sort') ?? 'newest'
+
+  const setParam = useCallback(
+    (key: string, value: string) => {
+      const params = new URLSearchParams(searchParams.toString())
+      if (value && value !== 'all' && value !== 'newest') params.set(key, value)
+      else params.delete(key)
+      router.replace(`${pathname}?${params.toString()}`, { scroll: false })
+    },
+    [router, pathname, searchParams]
+  )
+
   const { user } = useUser()
   const { data: purchases = [], isPending: isLoading } = useUserPurchases(
     user?.id ?? ''
@@ -70,11 +85,9 @@ export default function Purchases() {
   const [cancelDialogOpen, setCancelDialogOpen] = useState(false)
   const [purchaseToCancel, setPurchaseToCancel] = useState<string | null>(null)
   const [cancelReason, setCancelReason] = useState('')
-  const [cancelLoading, setCancelLoading] = useState(false)
 
   const [retryDialogOpen, setRetryDialogOpen] = useState(false)
   const [purchaseToRetry, setPurchaseToRetry] = useState<Purchase | null>(null)
-  const [retryLoading, setRetryLoading] = useState(false)
   const [selectedPaymentMethod, setSelectedPaymentMethod] = useState('')
 
   const filteredPurchases = useMemo(() => {
@@ -122,16 +135,13 @@ export default function Purchases() {
   const handleCancelPurchase = async () => {
     if (!purchaseToCancel || !cancelReason.trim()) return
 
-    setCancelLoading(true)
     try {
       await cancelMutation.mutateAsync({
         id: purchaseToCancel,
         reason: cancelReason,
       })
       setCancelDialogOpen(false)
-    } finally {
-      setCancelLoading(false)
-    }
+    } catch {}
   }
 
   const openRetryDialog = (purchase: Purchase) => {
@@ -142,7 +152,6 @@ export default function Purchases() {
   const handleRetryPayment = async (purchase: Purchase) => {
     if (!purchase) return
 
-    setRetryLoading(true)
     try {
       const successUrl = `${window.location.origin}/purchase-success/${purchase.professionalId}/${purchase.planId}`
       const cancelUrl = `${window.location.origin}/purchase-cancel`
@@ -160,7 +169,6 @@ export default function Purchases() {
     } catch (error) {
       console.error('Error retrying payment:', error)
     } finally {
-      setRetryLoading(false)
       setRetryDialogOpen(false)
     }
   }
@@ -244,24 +252,27 @@ export default function Purchases() {
         <Tabs defaultValue="all" className="w-full">
           <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
             <TabsList className="mb-2 sm:mb-0">
-              <TabsTrigger value="all" onClick={() => setStatusFilter('all')}>
+              <TabsTrigger
+                value="all"
+                onClick={() => setParam('status', 'all')}
+              >
                 Todas ({getStatusCount('all')})
               </TabsTrigger>
               <TabsTrigger
                 value="PENDING"
-                onClick={() => setStatusFilter('PENDING')}
+                onClick={() => setParam('status', 'PENDING')}
               >
                 Pendentes ({getStatusCount('PENDING')})
               </TabsTrigger>
               <TabsTrigger
                 value="COMPLETED"
-                onClick={() => setStatusFilter('COMPLETED')}
+                onClick={() => setParam('status', 'COMPLETED')}
               >
                 Concluídas ({getStatusCount('COMPLETED')})
               </TabsTrigger>
               <TabsTrigger
                 value="CANCELLED"
-                onClick={() => setStatusFilter('CANCELLED')}
+                onClick={() => setParam('status', 'CANCELLED')}
               >
                 Canceladas ({getStatusCount('CANCELLED')})
               </TabsTrigger>
@@ -275,11 +286,11 @@ export default function Purchases() {
                   placeholder="Buscar compras..."
                   className="pl-8 w-full"
                   value={searchQuery}
-                  onChange={e => setSearchQuery(e.target.value)}
+                  onChange={e => setParam('q', e.target.value)}
                 />
               </div>
 
-              <Select value={sortBy} onValueChange={setSortBy}>
+              <Select value={sortBy} onValueChange={v => setParam('sort', v)}>
                 <SelectTrigger className="w-full sm:w-[180px]">
                   <SelectValue placeholder="Ordenar por" />
                 </SelectTrigger>
@@ -334,16 +345,16 @@ export default function Purchases() {
             <Button
               variant="outline"
               onClick={() => setCancelDialogOpen(false)}
-              disabled={cancelLoading}
+              disabled={cancelMutation.isPending}
             >
               Voltar
             </Button>
             <Button
               variant="destructive"
               onClick={handleCancelPurchase}
-              disabled={!cancelReason.trim() || cancelLoading}
+              disabled={!cancelReason.trim() || cancelMutation.isPending}
             >
-              {cancelLoading ? (
+              {cancelMutation.isPending ? (
                 <>
                   <RefreshCcw className="mr-2 h-4 w-4 animate-spin" />
                   Processando...
