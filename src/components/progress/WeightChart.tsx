@@ -1,28 +1,4 @@
-import { useState } from 'react';
-import {
-  CartesianGrid,
-  Line,
-  LineChart,
-  ResponsiveContainer,
-  XAxis,
-  YAxis,
-} from 'recharts';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table';
-import type { WeightType } from '@/types/userType';
-import { Pencil, Save, X, Trash2 } from 'lucide-react';
-import { ChartContainer, ChartTooltip, ChartTooltipContent } from '../ui/chart';
-import useUser from '@/hooks/user-hooks';
-import { RegisterWeightDialog } from '../RegisterWeightDialog';
+'use client'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -32,111 +8,139 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-} from '@/components/ui/alert-dialog';
-import { useWeight } from '@/hooks/use-weight';
-import { toast } from 'sonner';
+} from '@/components/ui/alert-dialog'
+import { Button } from '@/components/ui/button'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { Input } from '@/components/ui/input'
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table'
+import { useWeight } from '@/hooks/use-weight'
+import useUser from '@/hooks/user-hooks'
+import type { WeightType } from '@/types/userType'
+import { Pencil, Save, Trash2, X } from 'lucide-react'
+import { useState } from 'react'
+import {
+  CartesianGrid,
+  Line,
+  LineChart,
+  ResponsiveContainer,
+  XAxis,
+  YAxis,
+} from 'recharts'
+import { toast } from 'sonner'
+import { RegisterWeightDialog } from '../RegisterWeightDialog'
+import { ChartContainer, ChartTooltip, ChartTooltipContent } from '../ui/chart'
 
 interface WeightChartProps {
-  data: WeightType[];
-  onDataChange?: (newData: WeightType[]) => void;
+  data: WeightType[]
+  onDataChange?: (newData: WeightType[]) => void
 }
 
-export function WeightChart({ data: initialData, onDataChange }: WeightChartProps) {
-  const [data, setData] = useState<WeightType[]>(initialData);
-  const [editingId, setEditingId] = useState<string | null>(null);
+export function WeightChart({
+  data: initialData,
+  onDataChange,
+}: WeightChartProps) {
+  const [data, setData] = useState<WeightType[]>(initialData)
+  const [editingId, setEditingId] = useState<string | null>(null)
   const [editingValues, setEditingValues] = useState<{
-    weight: string;
-    bf: string;
-  } | null>(null);
-  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
-  const [itemToDelete, setItemToDelete] = useState<WeightType | null>(null);
-  const { user, token } = useUser();
-  const { updateWeight, deleteWeight } = useWeight();
+    weight: string
+    bf: string
+  } | null>(null)
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false)
+  const [itemToDelete, setItemToDelete] = useState<WeightType | null>(null)
+  const { user, token } = useUser()
+  const { updateWeight, deleteWeight } = useWeight()
 
   const formatChartData = (weights: WeightType[]) => {
-    return weights.map((weight) => ({
+    return weights.map(weight => ({
       date: new Date(weight.date).toLocaleDateString(),
       weight: Number.parseFloat(weight.weight),
       bf: Number.parseFloat(weight.bf),
-    }));
-  };
+    }))
+  }
 
-  const chartData = formatChartData(data);
+  const chartData = formatChartData(data)
 
   const handleEditStart = (item: WeightType) => {
-    setEditingId(item.id);
+    setEditingId(item.id)
     setEditingValues({
       weight: item.weight,
       bf: item.bf,
-    });
-  };
+    })
+  }
 
   const handleEditCancel = () => {
-    setEditingId(null);
-    setEditingValues(null);
-  };
+    setEditingId(null)
+    setEditingValues(null)
+  }
 
   const handleEditSave = async (item: WeightType) => {
-    if (!editingValues || !user) return;
+    if (!editingValues || !user) return
 
     try {
       const updatedWeight = {
         ...item,
         weight: editingValues.weight,
         bf: editingValues.bf,
-      };
-
-      const updatedWeights = data.map((weight) =>
-        weight.id === item.id ? updatedWeight : weight
-      );
-
-      await updateWeight(updatedWeight);
-      setData(updatedWeights);
-      if (onDataChange) {
-        onDataChange(updatedWeights);
       }
-      toast.success('Weight updated successfully');
-      setEditingId(null);
-      setEditingValues(null);
+
+      const updatedWeights = data.map(weight =>
+        weight.id === item.id ? updatedWeight : weight
+      )
+
+      await updateWeight(updatedWeight)
+      setData(updatedWeights)
+      if (onDataChange) {
+        onDataChange(updatedWeights)
+      }
+      toast.success('Weight updated successfully')
+      setEditingId(null)
+      setEditingValues(null)
     } catch (error) {
-      toast.error('Failed to update weight');
-      console.error('Error updating weight:', error);
+      toast.error('Failed to update weight')
+      console.error('Error updating weight:', error)
     }
-  };
+  }
 
   const handleInputChange = (field: 'weight' | 'bf', value: string) => {
-    if (!editingValues) return;
+    if (!editingValues) return
     setEditingValues({
       ...editingValues,
       [field]: value,
-    });
-  };
+    })
+  }
 
   const handleDeleteClick = (item: WeightType) => {
-    setItemToDelete(item);
-    setDeleteDialogOpen(true);
-  };
+    setItemToDelete(item)
+    setDeleteDialogOpen(true)
+  }
 
   const handleConfirmDelete = async () => {
     try {
-      if (!itemToDelete) throw new Error('No item to delete');
-      if (!token) throw new Error('Token undefined');
+      if (!itemToDelete) throw new Error('No item to delete')
+      if (!token) throw new Error('Token undefined')
 
-      await deleteWeight({ id: itemToDelete.id, token });
+      await deleteWeight({ id: itemToDelete.id, token })
 
-      const updatedWeights = data.filter((w) => w.id !== itemToDelete.id);
-      setData(updatedWeights);
+      const updatedWeights = data.filter(w => w.id !== itemToDelete.id)
+      setData(updatedWeights)
       if (onDataChange) {
-        onDataChange(updatedWeights);
+        onDataChange(updatedWeights)
       }
 
-      toast.warning('Weight deleted successfully');
-      setDeleteDialogOpen(false);
-      setItemToDelete(null);
+      toast.warning('Weight deleted successfully')
+      setDeleteDialogOpen(false)
+      setItemToDelete(null)
     } catch (error: any) {
-      toast.error(error.response?.data?.message || 'Failed to delete weight');
+      toast.error(error.response?.data?.message || 'Failed to delete weight')
     }
-  };
+  }
 
   return (
     <>
@@ -185,15 +189,19 @@ export function WeightChart({ data: initialData, onDataChange }: WeightChartProp
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {data.map((item) => (
+                {data.map(item => (
                   <TableRow key={item.id}>
-                    <TableCell>{new Date(item.date).toLocaleDateString()}</TableCell>
+                    <TableCell>
+                      {new Date(item.date).toLocaleDateString()}
+                    </TableCell>
                     <TableCell>
                       {editingId === item.id ? (
                         <Input
                           type="number"
                           value={editingValues?.weight}
-                          onChange={(e) => handleInputChange('weight', e.target.value)}
+                          onChange={e =>
+                            handleInputChange('weight', e.target.value)
+                          }
                           className="w-24"
                         />
                       ) : (
@@ -205,7 +213,9 @@ export function WeightChart({ data: initialData, onDataChange }: WeightChartProp
                         <Input
                           type="number"
                           value={editingValues?.bf}
-                          onChange={(e) => handleInputChange('bf', e.target.value)}
+                          onChange={e =>
+                            handleInputChange('bf', e.target.value)
+                          }
                           className="w-24"
                         />
                       ) : (
@@ -266,8 +276,8 @@ export function WeightChart({ data: initialData, onDataChange }: WeightChartProp
           <AlertDialogHeader>
             <AlertDialogTitle>Delete Weight Entry</AlertDialogTitle>
             <AlertDialogDescription>
-              Are you sure you want to delete this weight entry? This action cannot be
-              undone.
+              Are you sure you want to delete this weight entry? This action
+              cannot be undone.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -282,5 +292,5 @@ export function WeightChart({ data: initialData, onDataChange }: WeightChartProp
         </AlertDialogContent>
       </AlertDialog>
     </>
-  );
+  )
 }

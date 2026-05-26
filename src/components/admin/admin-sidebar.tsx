@@ -1,20 +1,21 @@
 'use client'
 
-import { useState } from 'react'
-import { Link, useLocation } from 'react-router-dom'
+import { useLocation } from '@/hooks/use-location'
 import {
   BarChart3,
-  Users,
-  CreditCard,
-  Settings,
   ChevronLeft,
+  CreditCard,
   LogOut,
   Menu,
+  Settings,
+  Users,
 } from 'lucide-react'
+import Link from 'next/link'
+import { useState } from 'react'
 
-import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet'
+import { cn } from '@/lib/utils'
 
 const adminRoutes = [
   {
@@ -59,10 +60,10 @@ export function AdminSidebar() {
               <h2 className="text-lg font-semibold">Admin Panel</h2>
             </div>
             <nav className="flex-1 p-2 space-y-1">
-              {adminRoutes.map((route) => (
+              {adminRoutes.map(route => (
                 <Link
                   key={route.href}
-                  to={route.href}
+                  href={route.href}
                   className={cn(
                     'flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium',
                     location.pathname === route.href
@@ -105,10 +106,10 @@ export function AdminSidebar() {
           </Button>
         </div>
         <nav className="flex-1 p-2 space-y-1">
-          {adminRoutes.map((route) => (
+          {adminRoutes.map(route => (
             <Link
               key={route.href}
-              to={route.href}
+              href={route.href}
               className={cn(
                 'flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium',
                 location.pathname === route.href

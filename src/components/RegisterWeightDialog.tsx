@@ -1,8 +1,4 @@
-import { useState } from 'react';
-import { useForm } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
-import type { z } from 'zod';
-import { toast } from 'sonner';
+'use client'
 import {
   AlertDialog,
   AlertDialogContent,
@@ -11,8 +7,8 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
   AlertDialogTrigger,
-} from '@/components/ui/alert-dialog';
-import { Button } from '@/components/ui/button';
+} from '@/components/ui/alert-dialog'
+import { Button } from '@/components/ui/button'
 import {
   Form,
   FormControl,
@@ -20,16 +16,21 @@ import {
   FormItem,
   FormLabel,
   FormMessage,
-} from '@/components/ui/form';
-import { Input } from '@/components/ui/input';
-import { weightSchema } from '@/schemas/weightSchema';
-import type { WeightType } from '@/types/userType';
-import useUser from '@/hooks/user-hooks';
+} from '@/components/ui/form'
+import { Input } from '@/components/ui/input'
+import useUser from '@/hooks/user-hooks'
+import { weightSchema } from '@/schemas/weightSchema'
+import type { WeightType } from '@/types/userType'
+import { zodResolver } from '@hookform/resolvers/zod'
+import { useState } from 'react'
+import { useForm } from 'react-hook-form'
+import { toast } from 'sonner'
+import type { z } from 'zod'
 
 export function RegisterWeightDialog() {
-  const [isOpen, setIsOpen] = useState(false);
-  const [isLoading, setIsLoading] = useState(false);
-  const { user, updateUser, getUser } = useUser();
+  const [isOpen, setIsOpen] = useState(false)
+  const [isLoading, setIsLoading] = useState(false)
+  const { user, updateUser, getUser } = useUser()
 
   const form = useForm<z.infer<typeof weightSchema>>({
     resolver: zodResolver(weightSchema),
@@ -37,13 +38,13 @@ export function RegisterWeightDialog() {
       weight: 0,
       bf: 0,
     },
-  });
+  })
 
   const onSubmit = async (values: z.infer<typeof weightSchema>) => {
-    setIsLoading(true);
+    setIsLoading(true)
     try {
       if (!user || !user.id) {
-        throw new Error('User not logged in');
+        throw new Error('User not logged in')
       }
 
       const newWeight: WeightType = {
@@ -51,27 +52,27 @@ export function RegisterWeightDialog() {
         bf: String(values.bf),
         date: new Date().toISOString(),
         userId: user.id,
-      };
+      }
 
       const updatedUser = {
         ...user,
         oldWeights: [...(user.oldWeights || []), newWeight],
         currentWeight: newWeight.weight,
-      };
+      }
 
-      await updateUser(updatedUser);
-      await getUser(updatedUser.id);
+      await updateUser(updatedUser)
+      await getUser(updatedUser.id)
 
-      form.reset();
-      setIsOpen(false);
-      toast.success('New weight created successfully');
+      form.reset()
+      setIsOpen(false)
+      toast.success('New weight created successfully')
     } catch (error) {
-      console.error('Error updating weight:', error);
-      toast.error('Failed to update weight');
+      console.error('Error updating weight:', error)
+      toast.error('Failed to update weight')
     } finally {
-      setIsLoading(false);
+      setIsLoading(false)
     }
-  };
+  }
 
   return (
     <AlertDialog open={isOpen} onOpenChange={setIsOpen}>
@@ -97,10 +98,12 @@ export function RegisterWeightDialog() {
                     <Input
                       type="number"
                       {...field}
-                      onChange={(e) => {
+                      onChange={e => {
                         const value =
-                          e.target.value === '' ? 0 : Number.parseFloat(e.target.value);
-                        field.onChange(value);
+                          e.target.value === ''
+                            ? 0
+                            : Number.parseFloat(e.target.value)
+                        field.onChange(value)
                       }}
                     />
                   </FormControl>
@@ -118,10 +121,12 @@ export function RegisterWeightDialog() {
                     <Input
                       type="number"
                       {...field}
-                      onChange={(e) => {
+                      onChange={e => {
                         const value =
-                          e.target.value === '' ? 0 : Number.parseFloat(e.target.value);
-                        field.onChange(value);
+                          e.target.value === ''
+                            ? 0
+                            : Number.parseFloat(e.target.value)
+                        field.onChange(value)
                       }}
                     />
                   </FormControl>
@@ -138,5 +143,5 @@ export function RegisterWeightDialog() {
         </Form>
       </AlertDialogContent>
     </AlertDialog>
-  );
+  )
 }

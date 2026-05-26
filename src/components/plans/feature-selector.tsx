@@ -1,18 +1,10 @@
 'use client'
 
-import { useState, useEffect } from 'react'
-import { Info, X } from 'lucide-react'
-import { Button } from '@/components/ui/button'
-import { Checkbox } from '@/components/ui/checkbox'
 import { Badge } from '@/components/ui/badge'
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from '@/components/ui/tooltip'
-import { getFeaturesForRole, type Feature, FeatureType } from '@/types/PlanType'
+import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
+import { Checkbox } from '@/components/ui/checkbox'
+import { Label } from '@/components/ui/label'
 import {
   Select,
   SelectContent,
@@ -20,7 +12,15 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
-import { Label } from '@/components/ui/label'
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from '@/components/ui/tooltip'
+import { type Feature, FeatureType, getFeaturesForRole } from '@/types/PlanType'
+import { Info, X } from 'lucide-react'
+import { useEffect, useState } from 'react'
 
 interface FeatureSelectorProps {
   selectedFeatures: Feature[]
@@ -47,16 +47,18 @@ export function FeatureSelector({
   }, [userRole])
 
   const isFeatureSelected = (feature: Feature) => {
-    return selectedFeatures.some((f) => f.id === feature.id)
+    return selectedFeatures.some(f => f.id === feature.id)
   }
 
   const toggleFeature = (feature: Feature) => {
     if (isFeatureSelected(feature)) {
       // If it's a feedback feature, remove all generated feedback features
       if (feature.type === FeatureType.FEEDBACK) {
-        onFeaturesChange(selectedFeatures.filter((f) => f.type !== FeatureType.FEEDBACK))
+        onFeaturesChange(
+          selectedFeatures.filter(f => f.type !== FeatureType.FEEDBACK)
+        )
       } else {
-        onFeaturesChange(selectedFeatures.filter((f) => f.id !== feature.id))
+        onFeaturesChange(selectedFeatures.filter(f => f.id !== feature.id))
       }
     } else {
       // If it's a feedback feature, generate multiple feedback features based on plan duration
@@ -67,7 +69,7 @@ export function FeatureSelector({
           feedbackFrequency
         )
         onFeaturesChange([
-          ...selectedFeatures.filter((f) => f.type !== FeatureType.FEEDBACK),
+          ...selectedFeatures.filter(f => f.type !== FeatureType.FEEDBACK),
           ...feedbackFeatures,
         ])
       } else {
@@ -127,13 +129,15 @@ export function FeatureSelector({
     setFeedbackFrequency(frequency)
 
     // Update existing feedback features if any are selected
-    const feedbackFeature = availableFeatures.find((f) => f.type === FeatureType.FEEDBACK)
+    const feedbackFeature = availableFeatures.find(
+      f => f.type === FeatureType.FEEDBACK
+    )
     if (
       feedbackFeature &&
-      selectedFeatures.some((f) => f.type === FeatureType.FEEDBACK)
+      selectedFeatures.some(f => f.type === FeatureType.FEEDBACK)
     ) {
       const updatedFeatures = selectedFeatures.filter(
-        (f) => f.type !== FeatureType.FEEDBACK
+        f => f.type !== FeatureType.FEEDBACK
       )
       const newFeedbackFeatures = generateFeedbackFeatures(
         feedbackFeature,
@@ -147,11 +151,11 @@ export function FeatureSelector({
   return (
     <div className="space-y-4">
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        {availableFeatures.map((feature) => {
+        {availableFeatures.map(feature => {
           // Special handling for feedback feature
           if (feature.type === FeatureType.FEEDBACK) {
             const isFeedbackSelected = selectedFeatures.some(
-              (f) => f.type === FeatureType.FEEDBACK
+              f => f.type === FeatureType.FEEDBACK
             )
 
             return (
@@ -186,12 +190,17 @@ export function FeatureSelector({
                             value={feedbackFrequency}
                             onValueChange={handleFeedbackFrequencyChange}
                           >
-                            <SelectTrigger id="feedback-frequency" className="w-full">
+                            <SelectTrigger
+                              id="feedback-frequency"
+                              className="w-full"
+                            >
                               <SelectValue placeholder="Selecione a frequência" />
                             </SelectTrigger>
                             <SelectContent>
                               <SelectItem value="weekly">Semanal</SelectItem>
-                              <SelectItem value="biweekly">Quinzenal</SelectItem>
+                              <SelectItem value="biweekly">
+                                Quinzenal
+                              </SelectItem>
                               <SelectItem value="monthly">Mensal</SelectItem>
                             </SelectContent>
                           </Select>
@@ -206,8 +215,8 @@ export function FeatureSelector({
                         </TooltipTrigger>
                         <TooltipContent>
                           <p>
-                            Feedbacks serão agendados automaticamente com base na duração
-                            do plano
+                            Feedbacks serão agendados automaticamente com base
+                            na duração do plano
                           </p>
                         </TooltipContent>
                       </Tooltip>
@@ -219,14 +228,15 @@ export function FeatureSelector({
                       <p className="text-xs text-muted-foreground mb-2">
                         Feedbacks programados (
                         {
-                          selectedFeatures.filter((f) => f.type === FeatureType.FEEDBACK)
-                            .length
+                          selectedFeatures.filter(
+                            f => f.type === FeatureType.FEEDBACK
+                          ).length
                         }
                         ):
                       </p>
                       <div className="flex flex-wrap gap-2">
                         {selectedFeatures
-                          .filter((f) => f.type === FeatureType.FEEDBACK)
+                          .filter(f => f.type === FeatureType.FEEDBACK)
                           .map((f, index) => (
                             <Badge key={index} variant="outline">
                               Dia {f.scheduledDay}
@@ -272,7 +282,9 @@ export function FeatureSelector({
         <h3 className="text-sm font-medium mb-2">Recursos selecionados:</h3>
         <div className="flex flex-wrap gap-2">
           {selectedFeatures.length === 0 ? (
-            <p className="text-sm text-muted-foreground">Nenhum recurso selecionado</p>
+            <p className="text-sm text-muted-foreground">
+              Nenhum recurso selecionado
+            </p>
           ) : (
             selectedFeatures.map((feature, index) => (
               <Badge key={index} className="flex items-center gap-1">

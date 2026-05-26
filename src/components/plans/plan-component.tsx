@@ -1,12 +1,17 @@
 'use client'
 
-import { useState, useEffect } from 'react'
-import { useNavigate, useParams, Link } from 'react-router-dom'
-import { Save, ArrowLeft } from 'lucide-react'
+import { useNavigate } from '@/hooks/use-navigate'
 import { zodResolver } from '@hookform/resolvers/zod'
+import { ArrowLeft, Save } from 'lucide-react'
+import Link from 'next/link'
+import { useParams } from 'next/navigation'
+import { useEffect, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import * as z from 'zod'
 
+import { ContainerRoot } from '@/components/Container'
+import LoadingSpinner from '@/components/LoadingSpinner'
+import { FeatureSelector } from '@/components/plans/feature-selector'
 import { Button } from '@/components/ui/button'
 import {
   Card,
@@ -16,6 +21,7 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card'
+import { Checkbox } from '@/components/ui/checkbox'
 import {
   Form,
   FormControl,
@@ -27,26 +33,22 @@ import {
 } from '@/components/ui/form'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
-import { Checkbox } from '@/components/ui/checkbox'
-import { useUserStore } from '@/store/user-store'
-import { ContainerRoot } from '@/components/Container'
 import { usePlans } from '@/hooks/use-plans'
-import LoadingSpinner from '@/components/LoadingSpinner'
-import { FeatureSelector } from '@/components/plans/feature-selector'
+import { useUserStore } from '@/store/user-store'
 import type { Feature, Plan } from '@/types/PlanType'
 
 const formSchema = z.object({
   name: z.string().min(1, { message: 'Nome é obrigatório' }),
   description: z.string().optional(),
   price: z.string().refine(
-    (val) => {
+    val => {
       const num = Number.parseFloat(val)
       return num && num > 0
     },
     { message: 'Preço deve ser um valor positivo' }
   ),
   duration: z.string().refine(
-    (val) => {
+    val => {
       const num = Number.parseInt(val)
       return num && num > 0
     },
@@ -177,7 +179,7 @@ export default function PlanComponent({ mode }: PlanComponentProps) {
             Você precisa estar logado para acessar esta página.
           </p>
           <Button asChild>
-            <Link to="/login">Fazer Login</Link>
+            <Link href="/login">Fazer Login</Link>
           </Button>
         </div>
       </ContainerRoot>
@@ -193,7 +195,9 @@ export default function PlanComponent({ mode }: PlanComponentProps) {
             Esta área é exclusiva para nutricionistas e personal trainers.
           </p>
           <Button asChild>
-            <Link to="/professional/register">Cadastrar como Profissional</Link>
+            <Link href="/professional/register">
+              Cadastrar como Profissional
+            </Link>
           </Button>
         </div>
       </ContainerRoot>
@@ -211,7 +215,7 @@ export default function PlanComponent({ mode }: PlanComponentProps) {
   return (
     <>
       <Button variant="ghost" asChild className="mb-6">
-        <Link to={`/professional-plans/${user.id}`}>
+        <Link href={`/professional-plans/${user.id}`}>
           <ArrowLeft className="mr-2 h-4 w-4" />
           Voltar para Meus Planos
         </Link>
@@ -298,10 +302,16 @@ export default function PlanComponent({ mode }: PlanComponentProps) {
                     <FormItem>
                       <FormLabel>Duração (dias)</FormLabel>
                       <FormControl>
-                        <Input type="number" min="1" {...field} placeholder="30" />
+                        <Input
+                          type="number"
+                          min="1"
+                          {...field}
+                          placeholder="30"
+                        />
                       </FormControl>
                       <FormDescription>
-                        A duração do plano afeta a quantidade de feedbacks programados
+                        A duração do plano afeta a quantidade de feedbacks
+                        programados
                       </FormDescription>
                       <FormMessage />
                     </FormItem>
@@ -315,11 +325,16 @@ export default function PlanComponent({ mode }: PlanComponentProps) {
                 render={({ field }) => (
                   <FormItem className="flex flex-row items-start space-x-3 space-y-0 rounded-md p-4">
                     <FormControl>
-                      <Checkbox checked={field.value} onCheckedChange={field.onChange} />
+                      <Checkbox
+                        checked={field.value}
+                        onCheckedChange={field.onChange}
+                      />
                     </FormControl>
                     <div className="space-y-1 leading-none">
                       <FormLabel>Plano ativo</FormLabel>
-                      <FormDescription>Disponível para contratação</FormDescription>
+                      <FormDescription>
+                        Disponível para contratação
+                      </FormDescription>
                     </div>
                   </FormItem>
                 )}
@@ -331,8 +346,8 @@ export default function PlanComponent({ mode }: PlanComponentProps) {
             <CardHeader>
               <CardTitle>Recursos do Plano</CardTitle>
               <CardDescription>
-                Selecione os recursos que estarão incluídos neste plano. Apenas recursos
-                compatíveis com seu perfil profissional serão exibidos.
+                Selecione os recursos que estarão incluídos neste plano. Apenas
+                recursos compatíveis com seu perfil profissional serão exibidos.
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
@@ -342,7 +357,9 @@ export default function PlanComponent({ mode }: PlanComponentProps) {
                 planDuration={planDuration}
                 userRole={user.role}
               />
-              {featuresError && <p className="text-red-500 text-sm">{featuresError}</p>}
+              {featuresError && (
+                <p className="text-red-500 text-sm">{featuresError}</p>
+              )}
             </CardContent>
             <CardFooter className="flex justify-between">
               <Button

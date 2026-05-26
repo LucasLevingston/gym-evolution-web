@@ -1,49 +1,5 @@
 'use client'
 
-import { useState, useEffect } from 'react'
-import { useFieldArray, useForm } from 'react-hook-form'
-import { zodResolver } from '@hookform/resolvers/zod'
-import {
-  type TrainingWeekFormData,
-  trainingWeekSchema,
-} from '@/schemas/trainingWeekSchema'
-import {
-  Form,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormControl,
-  FormMessage,
-  FormDescription,
-} from '@/components/ui/form'
-import { Input } from '@/components/ui/input'
-import { Button } from '@/components/ui/button'
-import {
-  Card,
-  CardHeader,
-  CardTitle,
-  CardDescription,
-  CardContent,
-  CardFooter,
-} from '@/components/ui/card'
-import { TrainingDayCard } from './training-day-card'
-import {
-  Edit2Icon,
-  PlusCircle,
-  SaveIcon,
-  Trash2,
-  Calendar,
-  CheckCircle,
-  Copy,
-} from 'lucide-react'
-import { useTraining } from '@/hooks/training-hooks'
-import { Badge } from '@/components/ui/badge'
-import useUser from '@/hooks/user-hooks'
-import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs'
-import { toast } from 'sonner'
-import { Separator } from '@/components/ui/separator'
-import { TrainingSidebar } from './training-sidebar'
-import { cn } from '@/lib/utils'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -55,9 +11,32 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog'
-import { format, addDays } from 'date-fns'
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
 import { Calendar as CalendarComponent } from '@/components/ui/calendar'
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from '@/components/ui/card'
+import {
+  Form,
+  FormControl,
+  FormDescription,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from '@/components/ui/form'
+import { Input } from '@/components/ui/input'
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from '@/components/ui/popover'
 import {
   Select,
   SelectContent,
@@ -65,12 +44,37 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
-import { useNavigate } from 'react-router-dom'
-import type { ExerciseType, TrainingDayType } from '@/types/TrainingType'
+import { Separator } from '@/components/ui/separator'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useProfessionals } from '@/hooks/professional-hooks'
+import { useTraining } from '@/hooks/training-hooks'
+import { useNavigate } from '@/hooks/use-navigate'
+import useUser from '@/hooks/user-hooks'
+import { cn } from '@/lib/utils'
 import { checkIsProfessional } from '@/lib/utils/checkIsProfessional'
-import { ClientTasksCard } from '../purchase-workflow/clients-needing-training-card'
+import {
+  type TrainingWeekFormData,
+  trainingWeekSchema,
+} from '@/schemas/trainingWeekSchema'
+import type { ExerciseType, TrainingDayType } from '@/types/TrainingType'
+import { zodResolver } from '@hookform/resolvers/zod'
+import { addDays, format } from 'date-fns'
+import {
+  Calendar,
+  CheckCircle,
+  Copy,
+  Edit2Icon,
+  PlusCircle,
+  SaveIcon,
+  Trash2,
+} from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { useFieldArray, useForm } from 'react-hook-form'
+import { toast } from 'sonner'
 import { IsProfessionalComponentCard } from '../professional/is-professional-card'
+import { ClientTasksCard } from '../purchase-workflow/clients-needing-training-card'
+import { TrainingDayCard } from './training-day-card'
+import { TrainingSidebar } from './training-sidebar'
 
 interface TrainingWeekCardProps {
   initialData?: TrainingWeekFormData
@@ -168,23 +172,26 @@ export function TrainingWeekCard({
 
   const stats = {
     totalDays: trainingDays.length,
-    completedDays: trainingDays.filter((day) =>
+    completedDays: trainingDays.filter(day =>
       form.getValues(`trainingDays.${trainingDays.indexOf(day)}.isCompleted`)
     ).length,
     totalExercises: trainingDays.reduce((total, day, dayIndex) => {
-      const exercises = form.getValues(`trainingDays.${dayIndex}.exercises`) || []
+      const exercises =
+        form.getValues(`trainingDays.${dayIndex}.exercises`) || []
       return total + exercises.length
     }, 0),
     completedExercises: trainingDays.reduce((total, day, dayIndex) => {
-      const exercises = form.getValues(`trainingDays.${dayIndex}.exercises`) || []
-      return total + exercises.filter((ex) => ex.isCompleted).length
+      const exercises =
+        form.getValues(`trainingDays.${dayIndex}.exercises`) || []
+      return total + exercises.filter(ex => ex.isCompleted).length
     }, 0),
   }
 
   useEffect(() => {
     trainingDays.forEach((day, dayIndex) => {
-      const exercises = form.getValues(`trainingDays.${dayIndex}.exercises`) || []
-      if (exercises.length > 0 && exercises.every((ex) => ex.isCompleted)) {
+      const exercises =
+        form.getValues(`trainingDays.${dayIndex}.exercises`) || []
+      if (exercises.length > 0 && exercises.every(ex => ex.isCompleted)) {
         form.setValue(`trainingDays.${dayIndex}.isCompleted`, true)
       }
     })
@@ -193,7 +200,8 @@ export function TrainingWeekCard({
   // Check if all series in an exercise are filled during training now
   useEffect(() => {
     if (trainingNow && activeDayIndex !== null) {
-      const exercises = form.getValues(`trainingDays.${activeDayIndex}.exercises`) || []
+      const exercises =
+        form.getValues(`trainingDays.${activeDayIndex}.exercises`) || []
 
       exercises.forEach((exercise, exerciseIndex) => {
         const series = exercise.seriesResults || []
@@ -202,7 +210,7 @@ export function TrainingWeekCard({
         // Check if all series are filled (have both repetitions and weight)
         if (
           series.length >= targetSets &&
-          series.every((s) => s.repetitions && s.weight)
+          series.every(s => s.repetitions && s.weight)
         ) {
           form.setValue(
             `trainingDays.${activeDayIndex}.exercises.${exerciseIndex}.isCompleted`,
@@ -215,7 +223,11 @@ export function TrainingWeekCard({
 
   async function onSubmit(data: TrainingWeekFormData) {
     try {
-      console.log('Submitting form data for clienttttt:', data, isProfessionalMode)
+      console.log(
+        'Submitting form data for clienttttt:',
+        data,
+        isProfessionalMode
+      )
 
       if (isCreating) {
         if (isProfessionalMode && professionalId) {
@@ -240,7 +252,9 @@ export function TrainingWeekCard({
     } catch (error) {
       console.error('Error submitting form:', error)
       toast.error(
-        isCreating ? 'Error creating training week' : 'Error saving training week'
+        isCreating
+          ? 'Error creating training week'
+          : 'Error saving training week'
       )
     }
   }
@@ -317,7 +331,10 @@ export function TrainingWeekCard({
           ...day,
           id: undefined,
           isCompleted: false,
-          day: addDays(new Date(currentStartDate), template.trainingDays.indexOf(day)),
+          day: addDays(
+            new Date(currentStartDate),
+            template.trainingDays.indexOf(day)
+          ),
           exercises: day.exercises.map((exercise: ExerciseType) => ({
             ...exercise,
             id: undefined,
@@ -342,7 +359,10 @@ export function TrainingWeekCard({
           <ClientTasksCard tasks={user?.tasks} taskType="TRAINING" />
         )}
         {isProfessionalMode && (
-          <IsProfessionalComponentCard featureId={featureId} clientId={clientId} />
+          <IsProfessionalComponentCard
+            featureId={featureId}
+            clientId={clientId}
+          />
         )}
         <div className="flex flex-col lg:flex-row gap-6">
           <TrainingSidebar
@@ -352,7 +372,10 @@ export function TrainingWeekCard({
             isTrainingNow={trainingNow}
             activeDayIndex={activeDayIndex}
             onEndTraining={handleEndTraining}
-            isCurrentWeek={isCurrentWeek(form.watch('startDate'), form.watch('endDate'))}
+            isCurrentWeek={isCurrentWeek(
+              form.watch('startDate'),
+              form.watch('endDate')
+            )}
             isCreating={isCreating}
           />
 
@@ -368,11 +391,14 @@ export function TrainingWeekCard({
                           : 'Create New Training Week'
                         : 'Training Week'}
                     </CardTitle>
-                    {isCurrentWeek(form.watch('startDate'), form.watch('endDate')) && (
-                      <Badge className="bg-green-600">Current Week</Badge>
-                    )}
+                    {isCurrentWeek(
+                      form.watch('startDate'),
+                      form.watch('endDate')
+                    ) && <Badge className="bg-green-600">Current Week</Badge>}
                     {trainingNow && (
-                      <Badge className="bg-blue-600 animate-pulse">Training Now</Badge>
+                      <Badge className="bg-blue-600 animate-pulse">
+                        Training Now
+                      </Badge>
                     )}
                     {isProfessionalMode && (
                       <Badge className="bg-purple-600">Professional Mode</Badge>
@@ -414,8 +440,8 @@ export function TrainingWeekCard({
                         <AlertDialogHeader>
                           <AlertDialogTitle>Are you sure?</AlertDialogTitle>
                           <AlertDialogDescription>
-                            This action cannot be undone. This will permanently delete
-                            your training week and all associated data.
+                            This action cannot be undone. This will permanently
+                            delete your training week and all associated data.
                           </AlertDialogDescription>
                         </AlertDialogHeader>
                         <AlertDialogFooter>
@@ -429,7 +455,10 @@ export function TrainingWeekCard({
                   )}
 
                   {(isCreating || isEditing) && (
-                    <Button type="submit" className="bg-primary hover:bg-primary/90">
+                    <Button
+                      type="submit"
+                      className="bg-primary hover:bg-primary/90"
+                    >
                       <SaveIcon className="mr-2 h-4 w-4" />
                       {isCreating ? 'Create Training' : 'Save Changes'}
                     </Button>
@@ -440,10 +469,12 @@ export function TrainingWeekCard({
               <CardContent className="p-6 space-y-8">
                 {isProfessionalMode && isCreating && (
                   <div className="mb-6 p-4 border rounded-md bg-blue-50">
-                    <h3 className="text-lg font-medium mb-2">Creating for Client</h3>
+                    <h3 className="text-lg font-medium mb-2">
+                      Creating for Client
+                    </h3>
                     <p className="text-sm text-muted-foreground">
-                      You are creating a training plan for your client. This plan will be
-                      associated with the selected feature.
+                      You are creating a training plan for your client. This
+                      plan will be associated with the selected feature.
                     </p>
                   </div>
                 )}
@@ -464,7 +495,7 @@ export function TrainingWeekCard({
                           <SelectValue placeholder="Select a template" />
                         </SelectTrigger>
                         <SelectContent>
-                          {existingTrainingWeeks.map((week) => (
+                          {existingTrainingWeeks.map(week => (
                             <SelectItem key={week.id} value={week.id || ''}>
                               Week {week.weekNumber} -{' '}
                               {week.information || 'No description'}
@@ -489,7 +520,7 @@ export function TrainingWeekCard({
                           <Input
                             type="number"
                             {...field}
-                            onChange={(e) =>
+                            onChange={e =>
                               field.onChange(Number.parseInt(e.target.value))
                             }
                             className="text-lg"
@@ -555,7 +586,7 @@ export function TrainingWeekCard({
                             <CalendarComponent
                               mode="single"
                               selected={field.value && new Date(field.value)} // Ensure correct type
-                              onSelect={(date) => field.onChange(date)} // Ensure date is a Date object
+                              onSelect={date => field.onChange(date)} // Ensure date is a Date object
                               disabled={!isEditing && !isCreating}
                               initialFocus
                             />
@@ -601,7 +632,7 @@ export function TrainingWeekCard({
                             <CalendarComponent
                               mode="single"
                               selected={field.value && new Date(field.value)} // Ensure correct type
-                              onSelect={(date) => field.onChange(date)} // Ensure date is a Date object
+                              onSelect={date => field.onChange(date)} // Ensure date is a Date object
                               disabled={!isEditing && !isCreating}
                               initialFocus
                             />
@@ -645,7 +676,9 @@ export function TrainingWeekCard({
                           const dayCompleted = form.watch(
                             `trainingDays.${index}.isCompleted`
                           )
-                          const dayOfWeek = form.watch(`trainingDays.${index}.dayOfWeek`)
+                          const dayOfWeek = form.watch(
+                            `trainingDays.${index}.dayOfWeek`
+                          )
                           const today = new Date().toLocaleDateString('en-US', {
                             weekday: 'long',
                           })
@@ -658,16 +691,21 @@ export function TrainingWeekCard({
                               className={cn(
                                 'flex-1 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground',
                                 dayCompleted && 'text-green-600 font-medium',
-                                isToday && !dayCompleted && 'text-blue-600 font-medium'
+                                isToday &&
+                                  !dayCompleted &&
+                                  'text-blue-600 font-medium'
                               )}
                             >
                               <div className="flex items-center gap-1">
-                                {dayCompleted && <CheckCircle className="h-3 w-3" />}
+                                {dayCompleted && (
+                                  <CheckCircle className="h-3 w-3" />
+                                )}
                                 {isToday && !dayCompleted && (
                                   <Calendar className="h-3 w-3" />
                                 )}
-                                {form.watch(`trainingDays.${index}.dayOfWeek`) ||
-                                  `Day ${index + 1}`}
+                                {form.watch(
+                                  `trainingDays.${index}.dayOfWeek`
+                                ) || `Day ${index + 1}`}
                               </div>
                             </TabsTrigger>
                           )
@@ -697,7 +735,9 @@ export function TrainingWeekCard({
                             day={day}
                             index={index}
                             form={form}
-                            trainingNow={trainingNow && activeDayIndex === index}
+                            trainingNow={
+                              trainingNow && activeDayIndex === index
+                            }
                             isEditing={isEditing || isCreating}
                             isCreating={isCreating}
                             onStartTraining={() => handleStartTraining(index)}
@@ -727,7 +767,10 @@ export function TrainingWeekCard({
 
               <CardFooter className="bg-muted/30 flex justify-end p-6 ">
                 {(isEditing || isCreating) && (
-                  <Button type="submit" className="bg-primary hover:bg-primary/90">
+                  <Button
+                    type="submit"
+                    className="bg-primary hover:bg-primary/90"
+                  >
                     <SaveIcon className="mr-2 h-4 w-4" />
                     {isCreating ? 'Create Training' : 'Save Changes'}
                   </Button>

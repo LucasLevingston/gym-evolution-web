@@ -1,8 +1,8 @@
 import { z } from 'zod'
-import { weightSchema } from './weightSchema'
 import { dietSchema } from './dietSchema'
-import { trainingWeekSchema } from './trainingWeekSchema'
 import { historySchema } from './historySchema'
+import { trainingWeekSchema } from './trainingWeekSchema'
+import { weightSchema } from './weightSchema'
 
 export const UserSchema: z.ZodType<any> = z.lazy(() =>
   z.object({
@@ -31,7 +31,10 @@ export const UserSchema: z.ZodType<any> = z.lazy(() =>
 export type UserSchemaType = z.infer<typeof UserSchema>
 export const ProfessionalUserSchema = z.object({
   bio: z.string().optional(),
-  experience: z.number().min(0, 'Experience must be a positive number').optional(),
+  experience: z
+    .number()
+    .min(0, 'Experience must be a positive number')
+    .optional(),
   specialties: z.string().optional(),
   certifications: z.string().optional(),
   education: z.string().optional(),

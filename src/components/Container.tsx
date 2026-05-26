@@ -1,13 +1,17 @@
+'use client'
 import type React from 'react'
-import Header from './Header'
 import { twMerge } from 'tailwind-merge'
+import Header from './Header'
 
 interface ContainerRootProps {
   children: React.ReactNode
   className?: string
 }
 
-export function ContainerRoot({ children, className }: ContainerRootProps): JSX.Element {
+export function ContainerRoot({
+  children,
+  className,
+}: ContainerRootProps): JSX.Element {
   return (
     <div className="min-h-screen bg-background">
       <Header />
@@ -47,7 +51,9 @@ export function ContainerTitle({
   children,
   className,
 }: ContainerHeaderProps): JSX.Element {
-  return <h1 className={twMerge('text-3xl font-bold', className)}>{children}</h1>
+  return (
+    <h1 className={twMerge('text-3xl font-bold', className)}>{children}</h1>
+  )
 }
 
 interface ContainerContentProps {
@@ -60,6 +66,8 @@ export function ContainerContent({
   className,
 }: ContainerContentProps): JSX.Element {
   return (
-    <div className={twMerge('w-full flex flex-col gap-4', className)}>{children}</div>
+    <div className={twMerge('w-full flex flex-col gap-4', className)}>
+      {children}
+    </div>
   )
 }

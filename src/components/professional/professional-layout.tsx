@@ -1,13 +1,13 @@
-import { Outlet } from 'react-router-dom'
+'use client'
 import { ProfessionalSidebar } from './professional-sidebar'
 
-export function ProfessionalLayout() {
+export function ProfessionalLayout({
+  children,
+}: { children: React.ReactNode }) {
   return (
     <div className="flex h-screen">
       <ProfessionalSidebar />
-      <main className="flex-1 overflow-y-auto p-6">
-        <Outlet />
-      </main>
+      <main className="flex-1 overflow-y-auto p-6">{children}</main>
     </div>
   )
 }

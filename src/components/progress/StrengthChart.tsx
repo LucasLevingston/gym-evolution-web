@@ -1,4 +1,4 @@
-import { Line, LineChart, ResponsiveContainer, XAxis, YAxis } from 'recharts'
+'use client'
 import { Card, CardContent } from '@/components/ui/card'
 import {
   ChartContainer,
@@ -6,6 +6,7 @@ import {
   ChartTooltipContent,
 } from '@/components/ui/chart'
 import { StrengthData } from '@/types/progressTypes'
+import { Line, LineChart, ResponsiveContainer, XAxis, YAxis } from 'recharts'
 
 interface StrengthChartProps {
   data: StrengthData[]

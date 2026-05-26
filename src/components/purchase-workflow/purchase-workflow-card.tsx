@@ -1,19 +1,20 @@
 'use client'
 
-import { Link } from 'react-router-dom'
 import {
+  Apple,
+  ArrowRight,
   Calendar,
   CheckCircle,
-  User,
-  ArrowRight,
   Dumbbell,
-  Apple,
-  MessageSquare,
-  Video,
-  RotateCcw,
   ExternalLink,
+  MessageSquare,
+  RotateCcw,
+  User,
+  Video,
 } from 'lucide-react'
+import Link from 'next/link'
 
+import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import {
   Card,
@@ -22,7 +23,6 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card'
-import { Badge } from '@/components/ui/badge'
 import { Progress } from '@/components/ui/progress'
 import {
   Tooltip,
@@ -31,9 +31,9 @@ import {
   TooltipTrigger,
 } from '@/components/ui/tooltip'
 
-import type { Purchase } from '@/types/PurchaseType'
 import { formatDate } from '@/static'
 import { Feature } from '@/types/PlanType'
+import type { Purchase } from '@/types/PurchaseType'
 
 interface PurchaseWorkflowCardProps {
   purchase: Purchase
@@ -59,7 +59,8 @@ export default function PurchaseWorkflowCard({
 
   // Calcular progresso baseado nos IDs em vez de isCompleted
   const totalFeatures = Plan?.features?.length || 0
-  const completedFeatures = Plan?.features?.filter(isFeatureComplete)?.length || 0
+  const completedFeatures =
+    Plan?.features?.filter(isFeatureComplete)?.length || 0
   const progressPercentage =
     totalFeatures > 0 ? (completedFeatures / totalFeatures) * 100 : 0
 
@@ -166,7 +167,10 @@ export default function PurchaseWorkflowCard({
       <CardHeader className="pb-2">
         <div className="flex justify-between items-start">
           <CardTitle className="text-lg">{Plan?.name}</CardTitle>
-          <Badge variant="outline" className={`${getStatusColor(status)} text-white`}>
+          <Badge
+            variant="outline"
+            className={`${getStatusColor(status)} text-white`}
+          >
             {getStatusLabel(status)}
           </Badge>
         </div>
@@ -192,7 +196,10 @@ export default function PurchaseWorkflowCard({
             {Plan?.features?.map((feature, index) => {
               const completed = isFeatureComplete(feature)
               return (
-                <div key={index} className="flex items-center justify-between text-sm">
+                <div
+                  key={index}
+                  className="flex items-center justify-between text-sm"
+                >
                   <div className="flex items-center">
                     {completed ? (
                       <CheckCircle className="h-4 w-4 text-green-500 mr-2" />
@@ -210,7 +217,7 @@ export default function PurchaseWorkflowCard({
                           size="sm"
                           className="h-6 px-2"
                         >
-                          <Link to={getResolveLink(feature)}>
+                          <Link href={getResolveLink(feature)}>
                             {completed ? (
                               <span className="flex items-center gap-1">
                                 Ver <ExternalLink className="h-3 w-3 ml-1" />
@@ -241,7 +248,7 @@ export default function PurchaseWorkflowCard({
       </CardContent>
       <CardFooter>
         <Button asChild variant="outline" className="w-full">
-          <Link to={`/purchases/${id}`}>
+          <Link href={`/purchases/${id}`}>
             Ver Detalhes
             <ArrowRight className="ml-2 h-4 w-4" />
           </Link>

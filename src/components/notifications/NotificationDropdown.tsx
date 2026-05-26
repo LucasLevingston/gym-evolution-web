@@ -1,10 +1,7 @@
-'use client';
+'use client'
 
-import type React from 'react';
-import { useState } from 'react';
-import { Bell, Check, Trash2 } from 'lucide-react';
-import { formatDistanceToNow } from 'date-fns';
-import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -13,11 +10,14 @@ import {
   DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
-import { useNotifications } from './NotificationProvider';
-import { Badge } from '@/components/ui/badge';
-import { ScrollArea } from '@/components/ui/scroll-area';
-import { Link } from 'react-router-dom';
+} from '@/components/ui/dropdown-menu'
+import { ScrollArea } from '@/components/ui/scroll-area'
+import { formatDistanceToNow } from 'date-fns'
+import { Bell, Check, Trash2 } from 'lucide-react'
+import Link from 'next/link'
+import type React from 'react'
+import { useState } from 'react'
+import { useNotifications } from './NotificationProvider'
 
 export const NotificationDropdown: React.FC = () => {
   const {
@@ -27,45 +27,45 @@ export const NotificationDropdown: React.FC = () => {
     markAllAsRead,
     removeNotification,
     clearAllNotifications,
-  } = useNotifications();
-  const [open, setOpen] = useState(false);
+  } = useNotifications()
+  const [open, setOpen] = useState(false)
 
   const handleMarkAsRead = (id: string, e: React.MouseEvent) => {
-    e.stopPropagation();
-    markAsRead(id);
-  };
+    e.stopPropagation()
+    markAsRead(id)
+  }
 
   const handleRemove = (id: string, e: React.MouseEvent) => {
-    e.stopPropagation();
-    removeNotification(id);
-  };
+    e.stopPropagation()
+    removeNotification(id)
+  }
 
   const getNotificationIcon = (type: string) => {
     switch (type) {
       case 'success':
-        return <div className="h-2 w-2 rounded-full bg-green-500" />;
+        return <div className="h-2 w-2 rounded-full bg-green-500" />
       case 'error':
-        return <div className="h-2 w-2 rounded-full bg-red-500" />;
+        return <div className="h-2 w-2 rounded-full bg-red-500" />
       case 'info':
-        return <div className="h-2 w-2 rounded-full bg-blue-500" />;
+        return <div className="h-2 w-2 rounded-full bg-blue-500" />
       default:
-        return <div className="h-2 w-2 rounded-full bg-primary" />;
+        return <div className="h-2 w-2 rounded-full bg-primary" />
     }
-  };
+  }
 
   // Helper function to safely format dates
   const formatDate = (dateString: string | number | Date) => {
     try {
-      const date = new Date(dateString);
+      const date = new Date(dateString)
       // Check if date is valid
-      if (isNaN(date.getTime())) {
-        return 'Invalid date';
+      if (Number.isNaN(date.getTime())) {
+        return 'Invalid date'
       }
-      return formatDistanceToNow(date, { addSuffix: true });
+      return formatDistanceToNow(date, { addSuffix: true })
     } catch (error) {
-      return 'Invalid date';
+      return 'Invalid date'
     }
-  };
+  }
 
   return (
     <DropdownMenu open={open} onOpenChange={setOpen}>
@@ -105,7 +105,7 @@ export const NotificationDropdown: React.FC = () => {
           <>
             <ScrollArea className="h-[300px]">
               <DropdownMenuGroup>
-                {notifications?.map((notification) => (
+                {notifications?.map(notification => (
                   <DropdownMenuItem
                     key={notification.id}
                     className={`flex cursor-pointer flex-col items-start p-4 ${
@@ -116,7 +116,9 @@ export const NotificationDropdown: React.FC = () => {
                     <div className="flex w-full items-start justify-between">
                       <div className="flex items-center gap-2">
                         {getNotificationIcon(notification.type)}
-                        <span className="font-medium">{notification.title}</span>
+                        <span className="font-medium">
+                          {notification.title}
+                        </span>
                       </div>
                       <div className="flex items-center gap-1">
                         {!notification.read && (
@@ -124,7 +126,7 @@ export const NotificationDropdown: React.FC = () => {
                             variant="ghost"
                             size="icon"
                             className="h-6 w-6"
-                            onClick={(e) => handleMarkAsRead(notification.id, e)}
+                            onClick={e => handleMarkAsRead(notification.id, e)}
                           >
                             <Check className="h-3 w-3" />
                             <span className="sr-only">Mark as read</span>
@@ -134,7 +136,7 @@ export const NotificationDropdown: React.FC = () => {
                           variant="ghost"
                           size="icon"
                           className="h-6 w-6"
-                          onClick={(e) => handleRemove(notification.id, e)}
+                          onClick={e => handleRemove(notification.id, e)}
                         >
                           <Trash2 className="h-3 w-3" />
                           <span className="sr-only">Delete</span>
@@ -149,9 +151,9 @@ export const NotificationDropdown: React.FC = () => {
                     </p>
                     {notification.link && (
                       <Link
-                        to={notification.link}
+                        href={notification.link}
                         className="mt-2 text-xs text-primary hover:underline"
-                        onClick={(e) => e.stopPropagation()}
+                        onClick={e => e.stopPropagation()}
                       >
                         View details
                       </Link>
@@ -175,5 +177,5 @@ export const NotificationDropdown: React.FC = () => {
         )}
       </DropdownMenuContent>
     </DropdownMenu>
-  );
-};
+  )
+}

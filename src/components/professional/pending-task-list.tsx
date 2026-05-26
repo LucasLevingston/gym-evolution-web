@@ -1,28 +1,28 @@
 'use client'
 
-import { useState } from 'react'
-import { Link } from 'react-router-dom'
 import {
+  ArrowRight,
+  CheckCircle2,
+  Clock,
   Dumbbell,
-  Utensils,
-  Video,
   MessageCircle,
   RotateCcw,
-  Clock,
-  CheckCircle2,
-  ArrowRight,
+  Utensils,
+  Video,
 } from 'lucide-react'
+import Link from 'next/link'
+import { useState } from 'react'
 
+import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import {
   Card,
   CardContent,
-  CardHeader,
-  CardTitle,
   CardDescription,
   CardFooter,
+  CardHeader,
+  CardTitle,
 } from '@/components/ui/card'
-import { Badge } from '@/components/ui/badge'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Task } from '@/types/ProfessionalType'
 import { twMerge } from 'tailwind-merge'
@@ -42,14 +42,18 @@ export function PendingTasksList({
   showViewAll = true,
   className,
 }: PendingTasksListProps) {
-  const [filter, setFilter] = useState<'all' | 'PENDING' | 'COMPLETED'>('PENDING')
+  const [filter, setFilter] = useState<'all' | 'PENDING' | 'COMPLETED'>(
+    'PENDING'
+  )
 
   let filteredTasks: Task[]
 
   filteredTasks = tasks
   if (tasks) {
     if (filter !== 'all') {
-      filteredTasks = tasks.filter((task) => task.status === filter).slice(0, limit)
+      filteredTasks = tasks
+        .filter(task => task.status === filter)
+        .slice(0, limit)
     }
   }
 
@@ -131,7 +135,10 @@ export function PendingTasksList({
         <CardContent>
           <div className="space-y-4">
             {Array.from({ length: 3 }).map((_, i) => (
-              <div key={i} className="flex items-start gap-4 p-4 rounded-lg border">
+              <div
+                key={i}
+                className="flex items-start gap-4 p-4 rounded-lg border"
+              >
                 <Skeleton className="h-10 w-10 rounded-full" />
                 <div className="space-y-2 flex-1">
                   <Skeleton className="h-4 w-3/4" />
@@ -200,8 +207,11 @@ export function PendingTasksList({
       </CardHeader>
       <CardContent>
         <div className="space-y-4">
-          {filteredTasks.map((task) => (
-            <div key={task.id} className="flex items-start gap-4 p-4 rounded-lg border">
+          {filteredTasks.map(task => (
+            <div
+              key={task.id}
+              className="flex items-start gap-4 p-4 rounded-lg border"
+            >
               <div
                 className={`mt-0.5 rounded-full p-2 ${getTaskTypeBackground(task.type)}`}
               >
@@ -210,9 +220,13 @@ export function PendingTasksList({
               <div className="flex-1 space-y-1">
                 <div className="flex items-center justify-between">
                   <h4 className="font-medium">{task.title}</h4>
-                  <Badge variant={getStatusVariant(task.status)}>{task.status}</Badge>
+                  <Badge variant={getStatusVariant(task.status)}>
+                    {task.status}
+                  </Badge>
                 </div>
-                <p className="text-sm text-muted-foreground">{task.description}</p>
+                <p className="text-sm text-muted-foreground">
+                  {task.description}
+                </p>
                 <div className="flex items-center text-xs text-muted-foreground">
                   <span className="font-medium">Client:</span>
                   <span className="ml-1">{task.clientName}</span>
@@ -227,7 +241,7 @@ export function PendingTasksList({
               </div>
               <div>
                 <Button asChild size="sm">
-                  <Link to={getTaskActionLink(task)}>
+                  <Link href={getTaskActionLink(task)}>
                     Resolve
                     <ArrowRight className="ml-2 h-3 w-3" />
                   </Link>
@@ -240,7 +254,7 @@ export function PendingTasksList({
       {showViewAll && tasks.length > limit && (
         <CardFooter>
           <Button asChild variant="outline" className="w-full">
-            <Link to="/professional/tasks">
+            <Link href="/professional/tasks">
               View All Tasks
               <ArrowRight className="ml-2 h-4 w-4" />
             </Link>

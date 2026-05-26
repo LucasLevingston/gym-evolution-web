@@ -1,12 +1,16 @@
-import { Button } from '@/components/ui/button';
-import { FcGoogle } from 'react-icons/fc';
+'use client'
+import { Button } from '@/components/ui/button'
+import { FcGoogle } from 'react-icons/fc'
 
 interface GoogleButtonProps {
-  onClick: () => void;
-  isLoading?: boolean;
+  onClick: () => void
+  isLoading?: boolean
 }
 
-export function GoogleButton({ onClick, isLoading = false }: GoogleButtonProps) {
+export function GoogleButton({
+  onClick,
+  isLoading = false,
+}: GoogleButtonProps) {
   return (
     <Button
       type="button"
@@ -22,5 +26,5 @@ export function GoogleButton({ onClick, isLoading = false }: GoogleButtonProps) 
       )}
       Continue with Google
     </Button>
-  );
+  )
 }

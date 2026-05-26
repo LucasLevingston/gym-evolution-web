@@ -1,13 +1,13 @@
-import { useCallback, useState } from 'react'
-import type { z } from 'zod'
+import api from '@/lib/api'
 import type {
   TrainingWeekFormData,
   trainingWeekSchema,
 } from '@/schemas/trainingWeekSchema'
-import useUser from './user-hooks'
-import api from '@/lib/api'
-import { format, isWithinInterval, parseISO, addDays } from 'date-fns'
 import type { TrainingDayType, TrainingWeekType } from '@/types/TrainingType'
+import { addDays, format, isWithinInterval, parseISO } from 'date-fns'
+import { useCallback, useState } from 'react'
+import type { z } from 'zod'
+import useUser from './user-hooks'
 
 type TrainingData = z.infer<typeof trainingWeekSchema>
 
@@ -156,12 +156,16 @@ export function useTraining() {
   }
 
   const isCurrentWeek = useCallback(
-    (startDate: Date | string | undefined, endDate?: Date | string | undefined) => {
+    (
+      startDate: Date | string | undefined,
+      endDate?: Date | string | undefined
+    ) => {
       if (!startDate) return false
 
       const today = new Date()
 
-      const start = typeof startDate === 'string' ? parseISO(startDate) : startDate
+      const start =
+        typeof startDate === 'string' ? parseISO(startDate) : startDate
 
       const end = endDate
         ? typeof endDate === 'string'
@@ -180,7 +184,9 @@ export function useTraining() {
 
       const today = format(new Date(), 'EEEE')
 
-      return trainingWeek.trainingDays.find((day) => day.dayOfWeek === today) || null
+      return (
+        trainingWeek.trainingDays.find(day => day.dayOfWeek === today) || null
+      )
     },
     []
   )
@@ -189,7 +195,7 @@ export function useTraining() {
     (trainingWeeks: TrainingWeekType[]) => {
       if (!trainingWeeks || trainingWeeks.length === 0) return null
 
-      const currentWeek = trainingWeeks.find((week) => {
+      const currentWeek = trainingWeeks.find(week => {
         if (!week.startDate) return false
         return isCurrentWeek(week.startDate, week.endDate)
       })
@@ -203,14 +209,16 @@ export function useTraining() {
         day: currentDay,
         progress: {
           totalDays: currentWeek.trainingDays.length,
-          completedDays: currentWeek.trainingDays.filter((day) => day.isCompleted).length,
+          completedDays: currentWeek.trainingDays.filter(day => day.isCompleted)
+            .length,
           totalExercises: currentWeek.trainingDays.reduce(
             (total, day) => total + (day.exercises?.length || 0),
             0
           ),
           completedExercises: currentWeek.trainingDays.reduce(
             (total, day) =>
-              total + (day.exercises?.filter((ex) => ex.isCompleted)?.length || 0),
+              total +
+              (day.exercises?.filter(ex => ex.isCompleted)?.length || 0),
             0
           ),
         },

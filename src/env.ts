@@ -1,22 +1,11 @@
 import { z } from 'zod'
 
 const envSchema = z.object({
-  VITE_API_URL: z.string().url(),
-  VITE_RAPIDAPI_KEY: z.string(),
+  NEXT_PUBLIC_API_URL: z.string().url().default('http://localhost:3333'),
+  NEXT_PUBLIC_RAPIDAPI_KEY: z.string().default(''),
 })
 
-type Env = z.infer<typeof envSchema>
-
-let env: Env
-
-try {
-  env = envSchema.parse(import.meta.env)
-} catch (error) {
-  if (error instanceof z.ZodError) {
-    console.error('Error validating environment variables:', error.errors)
-    throw new Error('Invalid configuration. Please check the environment variables.')
-  }
-  throw error
-}
-
-export { env }
+export const env = envSchema.parse({
+  NEXT_PUBLIC_API_URL: process.env.NEXT_PUBLIC_API_URL,
+  NEXT_PUBLIC_RAPIDAPI_KEY: process.env.NEXT_PUBLIC_RAPIDAPI_KEY,
+})

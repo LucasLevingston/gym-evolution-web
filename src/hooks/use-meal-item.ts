@@ -1,5 +1,5 @@
 import api from '@/lib/api'
-import { useState, useCallback } from 'react'
+import { useCallback, useState } from 'react'
 import useUser from './user-hooks'
 
 export interface FoodSearchResult {
@@ -178,9 +178,12 @@ export function useMealItem() {
             food_id: foodDetails.food_id,
             food_name: foodDetails.food_name,
             brand_name: foodDetails.brand_name,
-            servingDescription: firstServing.serving_description || 'Standard Serving',
+            servingDescription:
+              firstServing.serving_description || 'Standard Serving',
             servingAmount:
-              firstServing.metric_serving_amount || firstServing.serving_size || '1',
+              firstServing.metric_serving_amount ||
+              firstServing.serving_size ||
+              '1',
             servingUnit: firstServing.metric_serving_unit || 'g',
             calories: Number(firstServing.calories),
             protein: Number(firstServing.protein),
@@ -220,7 +223,8 @@ export function useMealItem() {
         food_name: selectedFood.food_name,
         brand_name: selectedFood.brand_name,
         servingDescription: serving.serving_description || 'Standard Serving',
-        servingAmount: serving.metric_serving_amount || serving.serving_size || '1',
+        servingAmount:
+          serving.metric_serving_amount || serving.serving_size || '1',
         servingUnit: serving.metric_serving_unit || 'g',
         calories: Number(serving.calories),
         protein: Number(serving.protein),

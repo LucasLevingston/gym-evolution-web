@@ -1,20 +1,10 @@
 'use client'
 
-import type React from 'react'
-import { useState } from 'react'
-import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { ScrollArea } from '@/components/ui/scroll-area'
-import { Skeleton } from '@/components/ui/skeleton'
-import { Search, Check, Plus, Minus } from 'lucide-react'
-import {
-  useMealItem,
-  type FoodSearchResult,
-  type NutritionData,
-} from '@/hooks/use-meal-item'
-import { Slider } from '@/components/ui/slider'
+import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { ScrollArea } from '@/components/ui/scroll-area'
 import {
   Select,
   SelectContent,
@@ -22,6 +12,16 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
+import { Skeleton } from '@/components/ui/skeleton'
+import { Slider } from '@/components/ui/slider'
+import {
+  type FoodSearchResult,
+  type NutritionData,
+  useMealItem,
+} from '@/hooks/use-meal-item'
+import { Check, Minus, Plus, Search } from 'lucide-react'
+import type React from 'react'
+import { useState } from 'react'
 
 interface FoodSearchProps {
   onSelectFood: (nutritionData: NutritionData) => void
@@ -104,7 +104,9 @@ export function FoodSearch({ onSelectFood, onCancel }: FoodSearchProps) {
         ...nutritionData,
         calories: Math.round(nutritionData.calories * value),
         protein: Number.parseFloat((nutritionData.protein * value).toFixed(1)),
-        carbohydrate: Number.parseFloat((nutritionData.calories * value).toFixed(1)),
+        carbohydrate: Number.parseFloat(
+          (nutritionData.calories * value).toFixed(1)
+        ),
         fat: Number.parseFloat((nutritionData.fat * value).toFixed(1)),
         quantity: value,
       }
@@ -145,7 +147,9 @@ export function FoodSearch({ onSelectFood, onCancel }: FoodSearchProps) {
     >
       <div className="font-medium">{food.food_name}</div>
       {food.brand_name && (
-        <div className="text-sm text-muted-foreground">Brand: {food.brand_name}</div>
+        <div className="text-sm text-muted-foreground">
+          Brand: {food.brand_name}
+        </div>
       )}
       {food.food_description && (
         <div className="text-sm text-muted-foreground truncate">
@@ -194,7 +198,7 @@ export function FoodSearch({ onSelectFood, onCancel }: FoodSearchProps) {
                   className="pl-8"
                   value={searchQuery}
                   onChange={handleSearchChange}
-                  onKeyDown={(e) => {
+                  onKeyDown={e => {
                     if (e.key === 'Enter') {
                       e.preventDefault()
                       if (searchQuery.length >= 2) {
@@ -214,11 +218,13 @@ export function FoodSearch({ onSelectFood, onCancel }: FoodSearchProps) {
             </div>
 
             <ScrollArea className="h-[400px] pr-4">
-              {error && <div className="text-center py-4 text-destructive">{error}</div>}
+              {error && (
+                <div className="text-center py-4 text-destructive">{error}</div>
+              )}
 
               {isLoading ? (
                 <div className="space-y-2">
-                  {[1, 2, 3].map((i) => (
+                  {[1, 2, 3].map(i => (
                     <div key={i} className="p-3 border rounded-md">
                       <Skeleton className="h-4 w-3/4 mb-2" />
                       <Skeleton className="h-3 w-1/2" />
@@ -226,7 +232,9 @@ export function FoodSearch({ onSelectFood, onCancel }: FoodSearchProps) {
                   ))}
                 </div>
               ) : searchResults.length > 0 ? (
-                <div className="space-y-2">{searchResults.map(renderFoodItem)}</div>
+                <div className="space-y-2">
+                  {searchResults.map(renderFoodItem)}
+                </div>
               ) : (
                 <div className="text-center py-8 text-muted-foreground">
                   {searchQuery.length > 0
@@ -254,7 +262,9 @@ export function FoodSearch({ onSelectFood, onCancel }: FoodSearchProps) {
                   <div
                     key={serving.serving_id || index}
                     className={`p-3 border rounded-md cursor-pointer transition-colors ${
-                      selectedServingIndex === index ? 'border-primary bg-primary/5' : ''
+                      selectedServingIndex === index
+                        ? 'border-primary bg-primary/5'
+                        : ''
                     }`}
                     onClick={() => handleServingChange(index)}
                   >
@@ -293,7 +303,7 @@ export function FoodSearch({ onSelectFood, onCancel }: FoodSearchProps) {
                   type="button"
                   variant="outline"
                   size="icon"
-                  onClick={(e) => {
+                  onClick={e => {
                     e.preventDefault()
                     e.stopPropagation()
                     decrementQuantity()
@@ -309,7 +319,7 @@ export function FoodSearch({ onSelectFood, onCancel }: FoodSearchProps) {
                     min={0.5}
                     max={10}
                     step={0.5}
-                    onValueChange={(values) => handleQuantityChange(values[0])}
+                    onValueChange={values => handleQuantityChange(values[0])}
                   />
                 </div>
 
@@ -317,7 +327,7 @@ export function FoodSearch({ onSelectFood, onCancel }: FoodSearchProps) {
                   type="button"
                   variant="outline"
                   size="icon"
-                  onClick={(e) => {
+                  onClick={e => {
                     e.preventDefault()
                     e.stopPropagation()
                     incrementQuantity()
@@ -330,21 +340,21 @@ export function FoodSearch({ onSelectFood, onCancel }: FoodSearchProps) {
                   <Input
                     type="number"
                     value={customQuantity}
-                    onChange={(e) => handleQuantityChange(Number(e.target.value))}
+                    onChange={e => handleQuantityChange(Number(e.target.value))}
                     min={0.5}
                     step={0.5}
                     className="text-center"
-                    onClick={(e) => e.stopPropagation()}
+                    onClick={e => e.stopPropagation()}
                   />
                 </div>
 
                 <div className="w-24">
                   <Select value={quantityUnit} onValueChange={setQuantityUnit}>
-                    <SelectTrigger onClick={(e) => e.stopPropagation()}>
+                    <SelectTrigger onClick={e => e.stopPropagation()}>
                       <SelectValue placeholder="Unit" />
                     </SelectTrigger>
                     <SelectContent>
-                      {getAvailableUnits().map((unit) => (
+                      {getAvailableUnits().map(unit => (
                         <SelectItem key={unit} value={unit}>
                           {unit}
                         </SelectItem>
@@ -361,13 +371,17 @@ export function FoodSearch({ onSelectFood, onCancel }: FoodSearchProps) {
                   </Label>
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-2">
                     <div className="text-center p-2 bg-background rounded-md">
-                      <div className="text-sm text-muted-foreground">Calories</div>
+                      <div className="text-sm text-muted-foreground">
+                        Calories
+                      </div>
                       <div className="font-medium">
                         {Math.round(nutritionData.calories * customQuantity)}
                       </div>
                     </div>
                     <div className="text-center p-2 bg-background rounded-md">
-                      <div className="text-sm text-muted-foreground">Protein</div>
+                      <div className="text-sm text-muted-foreground">
+                        Protein
+                      </div>
                       <div className="font-medium">
                         {(nutritionData.protein * customQuantity).toFixed(1)}g
                       </div>
@@ -375,7 +389,10 @@ export function FoodSearch({ onSelectFood, onCancel }: FoodSearchProps) {
                     <div className="text-center p-2 bg-background rounded-md">
                       <div className="text-sm text-muted-foreground">Carbs</div>
                       <div className="font-medium">
-                        {(nutritionData.carbohydrates * customQuantity).toFixed(1)}g
+                        {(nutritionData.carbohydrates * customQuantity).toFixed(
+                          1
+                        )}
+                        g
                       </div>
                     </div>
                     <div className="text-center p-2 bg-background rounded-md">
@@ -393,7 +410,7 @@ export function FoodSearch({ onSelectFood, onCancel }: FoodSearchProps) {
               <Button
                 type="button"
                 variant="outline"
-                onClick={(e) => {
+                onClick={e => {
                   e.preventDefault()
                   e.stopPropagation()
                   onCancel()
@@ -404,7 +421,7 @@ export function FoodSearch({ onSelectFood, onCancel }: FoodSearchProps) {
               </Button>
               <Button
                 type="button"
-                onClick={(e) => {
+                onClick={e => {
                   e.preventDefault()
                   e.stopPropagation()
                   handleConfirmSelection()
@@ -422,7 +439,7 @@ export function FoodSearch({ onSelectFood, onCancel }: FoodSearchProps) {
             <Button
               type="button"
               variant="outline"
-              onClick={(e) => {
+              onClick={e => {
                 e.preventDefault()
                 e.stopPropagation()
                 onCancel()

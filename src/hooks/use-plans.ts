@@ -1,10 +1,10 @@
 'use client'
 
-import { useState, useCallback } from 'react'
 import api from '@/lib/api'
 import { useUserStore } from '@/store/user-store'
-import { toast } from 'sonner'
 import { Feature, Plan } from '@/types/PlanType'
+import { useCallback, useState } from 'react'
+import { toast } from 'sonner'
 
 export interface CreatePlanDto {
   name: string
@@ -52,7 +52,8 @@ export const usePlans = () => {
         toast.success('Plano criado com sucesso')
         return data
       } catch (err: any) {
-        const errorMessage = err.response?.data?.message || 'Falha ao criar plano'
+        const errorMessage =
+          err.response?.data?.message || 'Falha ao criar plano'
         setError(errorMessage)
         toast.error(errorMessage)
         return err
@@ -81,7 +82,8 @@ export const usePlans = () => {
 
         return response.data
       } catch (err: any) {
-        const errorMessage = err.response?.data?.message || 'Falha ao buscar plano'
+        const errorMessage =
+          err.response?.data?.message || 'Falha ao buscar plano'
         setError(errorMessage)
         return null
       } finally {
@@ -96,11 +98,14 @@ export const usePlans = () => {
       try {
         setIsLoading(true)
         setError(null)
-        const response = await api.get(`/plans/professional/${professionalId}`, {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        })
+        const response = await api.get(
+          `/plans/professional/${professionalId}`,
+          {
+            headers: {
+              Authorization: `Bearer ${token}`,
+            },
+          }
+        )
 
         if (!response.data) {
           throw new Error('Falha ao buscar planos')
@@ -108,7 +113,8 @@ export const usePlans = () => {
 
         return response.data
       } catch (err: any) {
-        const errorMessage = err.response?.data?.message || 'Falha ao buscar planos'
+        const errorMessage =
+          err.response?.data?.message || 'Falha ao buscar planos'
         setError(errorMessage)
         return []
       } finally {
@@ -137,7 +143,8 @@ export const usePlans = () => {
 
       return response.data
     } catch (err: any) {
-      const errorMessage = err.response?.data?.message || 'Falha ao buscar planos'
+      const errorMessage =
+        err.response?.data?.message || 'Falha ao buscar planos'
       setError(errorMessage)
       return []
     } finally {
@@ -168,7 +175,8 @@ export const usePlans = () => {
         toast.success('Plano atualizado com sucesso')
         return data
       } catch (err: any) {
-        const errorMessage = err.response?.data?.message || 'Falha ao atualizar plano'
+        const errorMessage =
+          err.response?.data?.message || 'Falha ao atualizar plano'
         setError(errorMessage)
         toast.error(errorMessage)
         return err
@@ -198,7 +206,8 @@ export const usePlans = () => {
         toast.success('Plano desativado com sucesso')
         return response.data
       } catch (err: any) {
-        const errorMessage = err.response?.data?.message || 'Falha ao desativar plano'
+        const errorMessage =
+          err.response?.data?.message || 'Falha ao desativar plano'
         setError(errorMessage)
         toast.error(errorMessage)
         return null

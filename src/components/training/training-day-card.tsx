@@ -1,10 +1,7 @@
 'use client'
 
-import { PlusCircle, CheckCircle } from 'lucide-react'
-import { useFieldArray, type UseFormReturn } from 'react-hook-form'
+import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Textarea } from '@/components/ui/textarea'
-import type { TrainingWeekFormData } from '@/schemas/trainingWeekSchema'
 import {
   FormControl,
   FormDescription,
@@ -12,8 +9,7 @@ import {
   FormItem,
   FormLabel,
 } from '@/components/ui/form'
-import { ExerciseCard } from './exercise-card'
-import { Separator } from '@/components/ui/separator'
+import { Input } from '@/components/ui/input'
 import {
   Select,
   SelectContent,
@@ -21,10 +17,14 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
+import { Separator } from '@/components/ui/separator'
+import { Textarea } from '@/components/ui/textarea'
 import { bodyParts } from '@/hooks/use-exercise-library'
-import { Badge } from '@/components/ui/badge'
-import { useState, useEffect } from 'react'
-import { Input } from '@/components/ui/input'
+import type { TrainingWeekFormData } from '@/schemas/trainingWeekSchema'
+import { CheckCircle, PlusCircle } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { type UseFormReturn, useFieldArray } from 'react-hook-form'
+import { ExerciseCard } from './exercise-card'
 
 interface TrainingDayCardProps {
   day: TrainingWeekFormData['trainingDays'][number]
@@ -69,7 +69,8 @@ export function TrainingDayCard({
 
   // Function to update the selected muscle groups from the form
   const updateSelectedMuscleGroups = () => {
-    const muscleGroups = form.getValues(`trainingDays.${index}.muscleGroups`) || []
+    const muscleGroups =
+      form.getValues(`trainingDays.${index}.muscleGroups`) || []
     setSelectedMuscleGroups(muscleGroups)
   }
 
@@ -77,7 +78,7 @@ export function TrainingDayCard({
   useEffect(() => {
     if (selectedMuscleGroups.length > 0) {
       const displayName = selectedMuscleGroups
-        .map((group) => group.charAt(0).toUpperCase() + group.slice(1))
+        .map(group => group.charAt(0).toUpperCase() + group.slice(1))
         .join(' e ')
       form.setValue(`trainingDays.${index}.group`, displayName)
     }
@@ -85,7 +86,10 @@ export function TrainingDayCard({
 
   const handleCompleteAllExercises = () => {
     exercises.forEach((_, exerciseIndex) => {
-      form.setValue(`trainingDays.${index}.exercises.${exerciseIndex}.isCompleted`, true)
+      form.setValue(
+        `trainingDays.${index}.exercises.${exerciseIndex}.isCompleted`,
+        true
+      )
     })
     form.setValue(`trainingDays.${index}.isCompleted`, true)
   }
@@ -115,7 +119,7 @@ export function TrainingDayCard({
 
       // Update the display name
       const displayName = updatedGroups
-        .map((group) => group.charAt(0).toUpperCase() + group.slice(1))
+        .map(group => group.charAt(0).toUpperCase() + group.slice(1))
         .join(' e ')
       form.setValue(`trainingDays.${index}.group`, displayName)
     }
@@ -123,13 +127,15 @@ export function TrainingDayCard({
 
   // Function to remove a muscle group
   const handleRemoveMuscleGroup = (groupToRemove: string) => {
-    const updatedGroups = selectedMuscleGroups.filter((group) => group !== groupToRemove)
+    const updatedGroups = selectedMuscleGroups.filter(
+      group => group !== groupToRemove
+    )
     setSelectedMuscleGroups(updatedGroups)
     form.setValue(`trainingDays.${index}.muscleGroups`, updatedGroups)
 
     // Update the display name
     const displayName = updatedGroups
-      .map((group) => group.charAt(0).toUpperCase() + group.slice(1))
+      .map(group => group.charAt(0).toUpperCase() + group.slice(1))
       .join(' e ')
     form.setValue(`trainingDays.${index}.group`, displayName)
   }
@@ -145,7 +151,7 @@ export function TrainingDayCard({
       variation: '',
       // Set the group based on the selected muscle groups
       group: selectedMuscleGroups
-        .map((group) => group.charAt(0).toUpperCase() + group.slice(1))
+        .map(group => group.charAt(0).toUpperCase() + group.slice(1))
         .join(' e '),
     })
   }
@@ -158,7 +164,9 @@ export function TrainingDayCard({
           name={`trainingDays.${index}.dayOfWeek`}
           render={({ field }) => (
             <FormItem>
-              <FormLabel className="text-base font-semibold">Nome do Dia</FormLabel>
+              <FormLabel className="text-base font-semibold">
+                Nome do Dia
+              </FormLabel>
               <FormControl>
                 <Input
                   {...field}
@@ -177,7 +185,9 @@ export function TrainingDayCard({
           name={`trainingDays.${index}.dayOfWeek`}
           render={({ field }) => (
             <FormItem>
-              <FormLabel className="text-base font-semibold">Dia da Semana</FormLabel>
+              <FormLabel className="text-base font-semibold">
+                Dia da Semana
+              </FormLabel>
               <Select
                 disabled={!isEditing}
                 onValueChange={field.onChange}
@@ -189,7 +199,7 @@ export function TrainingDayCard({
                   </SelectTrigger>
                 </FormControl>
                 <SelectContent>
-                  {dayOfWeeks.map((day) => (
+                  {dayOfWeeks.map(day => (
                     <SelectItem key={day} value={day}>
                       {day}
                     </SelectItem>
@@ -205,9 +215,11 @@ export function TrainingDayCard({
       </div>
 
       <div>
-        <FormLabel className="text-base font-semibold">Grupos Musculares</FormLabel>
+        <FormLabel className="text-base font-semibold">
+          Grupos Musculares
+        </FormLabel>
         <div className="flex flex-wrap gap-2 mt-2 mb-2">
-          {selectedMuscleGroups.map((group) => (
+          {selectedMuscleGroups.map(group => (
             <Badge key={group} variant="secondary" className="text-sm py-1.5">
               {group.charAt(0).toUpperCase() + group.slice(1)}
               {isEditing && (
@@ -235,7 +247,7 @@ export function TrainingDayCard({
                 <SelectValue placeholder="Adicionar grupo muscular" />
               </SelectTrigger>
               <SelectContent>
-                {bodyParts.map((part) => (
+                {bodyParts.map(part => (
                   <SelectItem
                     key={part}
                     value={part}
@@ -258,7 +270,9 @@ export function TrainingDayCard({
         name={`trainingDays.${index}.comments`}
         render={({ field }) => (
           <FormItem>
-            <FormLabel className="text-base font-semibold">Comentários</FormLabel>
+            <FormLabel className="text-base font-semibold">
+              Comentários
+            </FormLabel>
             <FormControl>
               <Textarea
                 {...field}

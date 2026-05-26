@@ -1,3 +1,4 @@
+'use client'
 import {
   Card,
   CardContent,
@@ -6,13 +7,13 @@ import {
   CardTitle,
 } from '@/components/ui/card'
 import {
-  BarChart,
   Bar,
+  BarChart,
+  CartesianGrid,
+  ResponsiveContainer,
+  Tooltip,
   XAxis,
   YAxis,
-  CartesianGrid,
-  Tooltip,
-  ResponsiveContainer,
 } from 'recharts'
 
 type ClientMetricsProps = {
@@ -41,11 +42,15 @@ export default function ClientMetrics({ data }: ClientMetricsProps) {
         <div className="space-y-6">
           <div className="flex justify-between">
             <div>
-              <p className="text-sm font-medium text-muted-foreground">Active Clients</p>
+              <p className="text-sm font-medium text-muted-foreground">
+                Active Clients
+              </p>
               <p className="text-2xl font-bold">{data.activeClients}</p>
             </div>
             <div>
-              <p className="text-sm font-medium text-muted-foreground">Retention Rate</p>
+              <p className="text-sm font-medium text-muted-foreground">
+                Retention Rate
+              </p>
               <p className="text-2xl font-bold">{data.retentionRate}%</p>
             </div>
           </div>

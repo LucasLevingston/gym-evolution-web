@@ -1,8 +1,8 @@
-import { useState } from 'react'
-import type { DietType, MealType } from '@/types/DietType'
 import api from '@/lib/api'
+import type { DietType, MealType } from '@/types/DietType'
+import { DietFormValues } from '@/views/Diet/CreateDiet'
+import { useState } from 'react'
 import useUser from './user-hooks'
-import { DietFormValues } from '@/Pages/Diet/CreateDiet'
 
 interface UseDietsReturn {
   diets: DietType[]
@@ -76,7 +76,7 @@ export function useDiets(): UseDietsReturn {
         headers: { Authorization: `Bearer ${token}` },
       })
 
-      setDiets((prevDiets) => [...prevDiets, response.data])
+      setDiets(prevDiets => [...prevDiets, response.data])
 
       return response.data
     } catch (err: any) {
@@ -103,8 +103,8 @@ export function useDiets(): UseDietsReturn {
       })
 
       console.log(diet)
-      setDiets((prevDiets) =>
-        prevDiets.map((d) => (d.id === diet.id ? response.data : d))
+      setDiets(prevDiets =>
+        prevDiets.map(d => (d.id === diet.id ? response.data : d))
       )
 
       // Update current diet if it's the one being edited
@@ -133,7 +133,7 @@ export function useDiets(): UseDietsReturn {
       await api.delete(`/diets/${dietId}`)
 
       // Remove the deleted diet from the diets list
-      setDiets((prevDiets) => prevDiets.filter((d) => d.id !== dietId))
+      setDiets(prevDiets => prevDiets.filter(d => d.id !== dietId))
 
       // Clear current diet if it's the one being deleted
       if (currentDiet?.id === dietId) {
@@ -154,7 +154,7 @@ export function useDiets(): UseDietsReturn {
       setError(null)
 
       const response = await api.patch(`/diets/${id}/complete`)
-      setDiets((prevDiets) => prevDiets.filter((d) => d.id !== id))
+      setDiets(prevDiets => prevDiets.filter(d => d.id !== id))
 
       return response.data
     } catch (err: any) {

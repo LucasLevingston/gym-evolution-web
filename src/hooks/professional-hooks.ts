@@ -1,11 +1,11 @@
 'use client'
 
-import { useState } from 'react'
 import api from '@/lib/api'
+import { TrainingWeekFormData } from '@/schemas/trainingWeekSchema'
 import { useUserStore } from '@/store/user-store'
 import type { Professional, Task } from '@/types/ProfessionalType'
-import { TrainingWeekFormData } from '@/schemas/trainingWeekSchema'
 import { ProfessionalSettings } from '@/types/userType'
+import { useState } from 'react'
 
 export const useProfessionals = () => {
   const [isLoading, setIsLoading] = useState(false)
@@ -29,7 +29,8 @@ export const useProfessionals = () => {
 
       return data
     } catch (err: any) {
-      const errorMessage = err.response?.data?.error || 'Falha ao buscar nutricionistas'
+      const errorMessage =
+        err.response?.data?.error || 'Falha ao buscar nutricionistas'
       setError(errorMessage)
       return []
     } finally {
@@ -132,11 +133,14 @@ export const useProfessionals = () => {
       setIsLoading(true)
       setError(null)
 
-      const { data } = await api.get(`/professionals/get-clients/${professionalId}`, {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-      })
+      const { data } = await api.get(
+        `/professionals/get-clients/${professionalId}`,
+        {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        }
+      )
 
       if (!data) {
         throw new Error('Falha ao buscar treinadores')
@@ -144,7 +148,8 @@ export const useProfessionals = () => {
 
       return data
     } catch (err: any) {
-      const errorMessage = err.response?.data?.error || 'Falha ao buscar treinadores'
+      const errorMessage =
+        err.response?.data?.error || 'Falha ao buscar treinadores'
       setError(errorMessage)
       return []
     } finally {
@@ -169,7 +174,8 @@ export const useProfessionals = () => {
 
       return data
     } catch (err: any) {
-      const errorMessage = err.response?.data?.error || 'Falha ao buscar treinadores'
+      const errorMessage =
+        err.response?.data?.error || 'Falha ao buscar treinadores'
       setError(errorMessage)
       return []
     } finally {
@@ -177,7 +183,9 @@ export const useProfessionals = () => {
     }
   }
 
-  const getProfessionalById = async (id: string): Promise<Professional | null> => {
+  const getProfessionalById = async (
+    id: string
+  ): Promise<Professional | null> => {
     try {
       setIsLoading(true)
       setError(null)
@@ -190,7 +198,8 @@ export const useProfessionals = () => {
 
       return data
     } catch (err: any) {
-      const errorMessage = err.response?.data?.error || 'Falha ao buscar profissional'
+      const errorMessage =
+        err.response?.data?.error || 'Falha ao buscar profissional'
       setError(errorMessage)
       return null
     } finally {
@@ -224,11 +233,14 @@ export const useProfessionals = () => {
       setIsLoading(true)
       setError(null)
 
-      const { data } = await api.get(`/professionals/approve/${professionalId}`, {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-      })
+      const { data } = await api.get(
+        `/professionals/approve/${professionalId}`,
+        {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        }
+      )
 
       if (!data) {
         throw new Error('Error on request of get professionals')
@@ -322,11 +334,11 @@ export const useProfessionals = () => {
         clientId: newTrainingWeekData.clientId,
         purchaseId: newTrainingWeekData.purchaseId,
         featureId: newTrainingWeekData.featureId,
-        trainingDays: newTrainingWeekData.trainingDays.map((day) => ({
+        trainingDays: newTrainingWeekData.trainingDays.map(day => ({
           muscleGroup: day.muscleGroup,
           dayOfWeek: day.dayOfWeek,
           comments: day.comments,
-          exercises: day.exercises.map((exercise) => ({
+          exercises: day.exercises.map(exercise => ({
             name: exercise.name,
             variation: exercise.variation,
             repetitions: exercise.repetitions,

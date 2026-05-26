@@ -2,25 +2,31 @@
 
 import type React from 'react'
 
-import { useState, useEffect } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
-import { defaultFeatures, type Feature } from '@/types/PlanType'
-import { usePlans } from '@/hooks/use-plans'
+import LoadingSpinner from '@/components/LoadingSpinner'
+import { FeatureSelector } from '@/components/plans/feature-selector'
 import { Button } from '@/components/ui/button'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { FeatureSelector } from '@/components/plans/feature-selector'
+import { useNavigate } from '@/hooks/use-navigate'
+import { usePlans } from '@/hooks/use-plans'
+import { type Feature, defaultFeatures } from '@/types/PlanType'
+import { useParams } from 'next/navigation'
+import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
-import LoadingSpinner from '@/components/LoadingSpinner'
 
 export default function CreateEditPlan() {
   const navigate = useNavigate()
   const { id } = useParams<{ id: string }>()
   const isEditing = !!id
 
-  const { createPlan, updatePlan, getPlanById, isLoading: plansLoading } = usePlans()
+  const {
+    createPlan,
+    updatePlan,
+    getPlanById,
+    isLoading: plansLoading,
+  } = usePlans()
 
   const [name, setName] = useState('')
   const [description, setDescription] = useState('')
@@ -49,7 +55,7 @@ export default function CreateEditPlan() {
               } else {
                 // Já são objetos Feature - verificamos quais das pré-definidas estão selecionadas
                 const selectedIds = plan.features.map((f: Feature) => f.id)
-                const matchedFeatures = defaultFeatures.filter((f) =>
+                const matchedFeatures = defaultFeatures.filter(f =>
                   selectedIds.includes(f.id)
                 )
                 setSelectedFeatures(matchedFeatures)
@@ -127,7 +133,7 @@ export default function CreateEditPlan() {
                 <Input
                   id="name"
                   value={name}
-                  onChange={(e) => setName(e.target.value)}
+                  onChange={e => setName(e.target.value)}
                   placeholder="Ex: Plano Premium"
                   required
                 />
@@ -138,7 +144,7 @@ export default function CreateEditPlan() {
                 <Textarea
                   id="description"
                   value={description}
-                  onChange={(e) => setDescription(e.target.value)}
+                  onChange={e => setDescription(e.target.value)}
                   placeholder="Descreva os benefícios do plano"
                   required
                 />
@@ -153,7 +159,7 @@ export default function CreateEditPlan() {
                     min="0"
                     step="0.01"
                     value={price}
-                    onChange={(e) => setPrice(e.target.value)}
+                    onChange={e => setPrice(e.target.value)}
                     placeholder="99.90"
                     required
                   />
@@ -166,7 +172,7 @@ export default function CreateEditPlan() {
                     type="number"
                     min="1"
                     value={duration}
-                    onChange={(e) => setDuration(e.target.value)}
+                    onChange={e => setDuration(e.target.value)}
                     placeholder="30"
                     required
                   />

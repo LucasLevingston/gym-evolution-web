@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+'use client'
 import { Button } from '@/components/ui/button'
 import {
   Pagination,
@@ -8,6 +8,7 @@ import {
   PaginationPrevious,
 } from '@/components/ui/pagination'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
+import React, { useState } from 'react'
 
 interface PaginacaoProps {
   onChangePage: (page: number) => void

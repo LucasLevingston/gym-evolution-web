@@ -1,13 +1,5 @@
 'use client'
 
-import { useEffect, useState, useRef } from 'react'
-import { useFieldArray, type UseFormReturn } from 'react-hook-form'
-import { Trash, PlusCircle, Dumbbell, Search, X, Loader2 } from 'lucide-react'
-import type { TrainingWeekFormData } from '@/schemas/trainingWeekSchema'
-import { Card, CardContent, CardFooter, CardHeader } from '@/components/ui/card'
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { FormField, FormItem, FormLabel, FormControl } from '@/components/ui/form'
 import {
   Accordion,
   AccordionContent,
@@ -15,8 +7,21 @@ import {
   AccordionTrigger,
 } from '@/components/ui/accordion'
 import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import { Card, CardContent, CardFooter, CardHeader } from '@/components/ui/card'
+import {
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+} from '@/components/ui/form'
+import { Input } from '@/components/ui/input'
+import { type Exercise, useExerciseLibrary } from '@/hooks/use-exercise-library'
 import { cn } from '@/lib/utils'
-import { useExerciseLibrary, type Exercise } from '@/hooks/use-exercise-library'
+import type { TrainingWeekFormData } from '@/schemas/trainingWeekSchema'
+import { Dumbbell, Loader2, PlusCircle, Search, Trash, X } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { type UseFormReturn, useFieldArray } from 'react-hook-form'
 
 interface ExerciseCardProps {
   exercise: TrainingWeekFormData['trainingDays'][number]['exercises'][number]
@@ -51,8 +56,13 @@ export function ExerciseCard({
     `trainingDays.${dayIndex}.exercises.${exerciseIndex}.name`
   )
 
-  const { searchTerm, setSearchTerm, suggestions, isSearching, selectExercise } =
-    useExerciseLibrary(exerciseName, muscleGroups)
+  const {
+    searchTerm,
+    setSearchTerm,
+    suggestions,
+    isSearching,
+    selectExercise,
+  } = useExerciseLibrary(exerciseName, muscleGroups)
 
   const [showSuggestions, setShowSuggestions] = useState(false)
   const suggestionsRef = useRef<HTMLDivElement>(null)
@@ -85,7 +95,8 @@ export function ExerciseCard({
 
     // Only mark as completed if all expected series are filled with both repetitions and weight
     const allSeriesFilled =
-      series.length >= targetSets && series.every((s) => s.repetitions && s.weight)
+      series.length >= targetSets &&
+      series.every(s => s.repetitions && s.weight)
 
     if (trainingNow && allSeriesFilled) {
       form.setValue(
@@ -98,7 +109,9 @@ export function ExerciseCard({
     dayIndex,
     exerciseIndex,
     trainingNow,
-    form.watch(`trainingDays.${dayIndex}.exercises.${exerciseIndex}.seriesResults`),
+    form.watch(
+      `trainingDays.${dayIndex}.exercises.${exerciseIndex}.seriesResults`
+    ),
   ])
 
   const handleToggleComplete = () => {
@@ -128,7 +141,10 @@ export function ExerciseCard({
       `trainingDays.${dayIndex}.exercises.${exerciseIndex}.seriesResults`
     )
 
-    if (series.length >= targetSets && series.every((s) => s.repetitions && s.weight)) {
+    if (
+      series.length >= targetSets &&
+      series.every(s => s.repetitions && s.weight)
+    ) {
       form.setValue(
         `trainingDays.${dayIndex}.exercises.${exerciseIndex}.isCompleted`,
         true
@@ -162,7 +178,9 @@ export function ExerciseCard({
     <Card
       className={cn(
         'w-full shadow-sm hover:shadow-md transition-shadow',
-        isCompleted ? 'border-l-4 border-l-green-500' : 'border-l-4 border-l-primary/70',
+        isCompleted
+          ? 'border-l-4 border-l-green-500'
+          : 'border-l-4 border-l-primary/70',
         trainingNow && 'border-blue-500 shadow-blue-100 dark:shadow-blue-900/20'
       )}
     >
@@ -181,7 +199,7 @@ export function ExerciseCard({
                         placeholder="Nome do exercício"
                         className="text-lg font-medium pr-8"
                         disabled={!isEditing && !trainingNow}
-                        onChange={(e) => {
+                        onChange={e => {
                           field.onChange(e.target.value)
                           if (isEditing || trainingNow) {
                             setSearchTerm(e.target.value)
@@ -223,7 +241,7 @@ export function ExerciseCard({
                 </div>
               ) : suggestions.length > 0 ? (
                 <ul className="py-1">
-                  {suggestions.map((exercise) => (
+                  {suggestions.map(exercise => (
                     <li
                       key={exercise.id}
                       className="flex items-center gap-3 px-3 py-2 hover:bg-gray-100 dark:hover:bg-gray-700 cursor-pointer"
@@ -232,7 +250,8 @@ export function ExerciseCard({
                       <div>
                         <p className="font-medium">{exercise.name}</p>
                         <p className="text-xs text-muted-foreground">
-                          {exercise.target} | {exercise.bodyPart} | {exercise.equipment}
+                          {exercise.target} | {exercise.bodyPart} |{' '}
+                          {exercise.equipment}
                         </p>
                       </div>
                     </li>
@@ -274,7 +293,9 @@ export function ExerciseCard({
                   <Input
                     type="number"
                     {...field}
-                    onChange={(e) => field.onChange(Number.parseInt(e.target.value) || 0)}
+                    onChange={e =>
+                      field.onChange(Number.parseInt(e.target.value) || 0)
+                    }
                     disabled={!isEditing}
                   />
                 </FormControl>
@@ -292,7 +313,9 @@ export function ExerciseCard({
                   <Input
                     type="number"
                     {...field}
-                    onChange={(e) => field.onChange(Number.parseInt(e.target.value) || 0)}
+                    onChange={e =>
+                      field.onChange(Number.parseInt(e.target.value) || 0)
+                    }
                     disabled={!isEditing}
                   />
                 </FormControl>
@@ -330,7 +353,9 @@ export function ExerciseCard({
                       {seriesFields.length}
                     </Badge>
                     {trainingNow && (
-                      <Badge className="ml-2 bg-blue-500">Treinando Agora</Badge>
+                      <Badge className="ml-2 bg-blue-500">
+                        Treinando Agora
+                      </Badge>
                     )}
                   </span>
                 </AccordionTrigger>
@@ -355,7 +380,7 @@ export function ExerciseCard({
                                     <Input
                                       type="number"
                                       {...field}
-                                      onChange={(e) =>
+                                      onChange={e =>
                                         field.onChange(
                                           Number.parseInt(e.target.value) || 0
                                         )
@@ -373,12 +398,14 @@ export function ExerciseCard({
                               name={`trainingDays.${dayIndex}.exercises.${exerciseIndex}.seriesResults.${seriesIndex}.repetitions`}
                               render={({ field }) => (
                                 <FormItem className="flex-1">
-                                  <FormLabel className="text-xs">Reps</FormLabel>
+                                  <FormLabel className="text-xs">
+                                    Reps
+                                  </FormLabel>
                                   <FormControl>
                                     <Input
                                       type="number"
                                       {...field}
-                                      onChange={(e) => {
+                                      onChange={e => {
                                         field.onChange(
                                           Number.parseInt(e.target.value) || 0
                                         )
@@ -397,12 +424,14 @@ export function ExerciseCard({
                               name={`trainingDays.${dayIndex}.exercises.${exerciseIndex}.seriesResults.${seriesIndex}.weight`}
                               render={({ field }) => (
                                 <FormItem className="flex-1">
-                                  <FormLabel className="text-xs">Peso</FormLabel>
+                                  <FormLabel className="text-xs">
+                                    Peso
+                                  </FormLabel>
                                   <FormControl>
                                     <Input
                                       type="number"
                                       {...field}
-                                      onChange={(e) => {
+                                      onChange={e => {
                                         field.onChange(
                                           Number.parseFloat(e.target.value) || 0
                                         )
@@ -473,7 +502,12 @@ export function ExerciseCard({
         ) : null}
 
         {isEditing && (
-          <Button type="button" variant="destructive" size="sm" onClick={onRemove}>
+          <Button
+            type="button"
+            variant="destructive"
+            size="sm"
+            onClick={onRemove}
+          >
             <Trash className="mr-1 h-4 w-4" />
             Remover
           </Button>

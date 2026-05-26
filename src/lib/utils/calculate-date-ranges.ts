@@ -174,8 +174,12 @@ async function generateRevenueChartData(
 ) {
   // In a real implementation, you would query the database to get revenue data
   // For now, we'll generate random data
-  const totalRevenueData = labels.map(() => Math.floor(Math.random() * 5000) + 1000)
-  const recurringRevenueData = labels.map(() => Math.floor(Math.random() * 3000) + 500)
+  const totalRevenueData = labels.map(
+    () => Math.floor(Math.random() * 5000) + 1000
+  )
+  const recurringRevenueData = labels.map(
+    () => Math.floor(Math.random() * 3000) + 500
+  )
 
   return [
     {
@@ -240,8 +244,12 @@ async function generateRetentionChartData(
 ) {
   // In a real implementation, you would query the database to get retention data
   // For now, we'll generate random data
-  const retentionRateData = labels.map(() => Math.floor(Math.random() * 30) + 70)
-  const churnRateData = labels.map((_label, index) => 100 - retentionRateData[index])
+  const retentionRateData = labels.map(
+    () => Math.floor(Math.random() * 30) + 70
+  )
+  const churnRateData = labels.map(
+    (_label, index) => 100 - retentionRateData[index]
+  )
 
   return [
     {

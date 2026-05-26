@@ -1,7 +1,9 @@
 'use client'
 
-import type React from 'react'
-import { useState, useEffect } from 'react'
+import { AddMealForm } from '@/components/diet/Forms/AddMealForm'
+import { MealComponent } from '@/components/diet/MealCard'
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
 import {
   Card,
   CardContent,
@@ -9,34 +11,32 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card'
-import { Progress } from '@/components/ui/progress'
-import { Badge } from '@/components/ui/badge'
-import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { Progress } from '@/components/ui/progress'
+import { useProfessionals } from '@/hooks/professional-hooks'
+import { useDiets } from '@/hooks/use-diets'
+import { useNavigate } from '@/hooks/use-navigate'
+import useUser from '@/hooks/user-hooks'
+import { calculateCalories } from '@/lib/utils/calculateCalories'
+import { checkIsProfessional } from '@/lib/utils/checkIsProfessional'
+import type { DietType, MealType } from '@/types/DietType'
 import {
-  Edit,
-  Save,
-  Network,
-  Flame,
   Calendar,
+  CheckCircle2,
   ChevronLeft,
   ChevronRight,
+  Edit,
+  Flame,
+  Network,
   Plus,
-  CheckCircle2,
+  Save,
 } from 'lucide-react'
-import type { DietType, MealType } from '@/types/DietType'
-import { calculateCalories } from '@/lib/utils/calculateCalories'
-import { MacroNutrientsCard } from '../diet/MacroNutrientsComponent'
-import { AddMealForm } from '@/components/diet/Forms/AddMealForm'
-import { MealComponent } from '@/components/diet/MealCard'
+import type React from 'react'
+import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
-import { useNavigate } from 'react-router-dom'
-import { useDiets } from '@/hooks/use-diets'
-import { useProfessionals } from '@/hooks/professional-hooks'
+import { MacroNutrientsCard } from '../diet/MacroNutrientsComponent'
 import { IsProfessionalComponentCard } from '../professional/is-professional-card'
 import { ClientTasksCard } from '../purchase-workflow/clients-needing-training-card'
-import { checkIsProfessional } from '@/lib/utils/checkIsProfessional'
-import useUser from '@/hooks/user-hooks'
 
 interface DietComponentProps {
   diet?: DietType
@@ -76,7 +76,8 @@ export function DietComponent({
   const clientId = searchParams.get('clientId')
   const professionalId = searchParams.get('professionalId')
 
-  const isProfessionalMode = !!clientId && !!featureId && !!purchaseId && !!professionalId
+  const isProfessionalMode =
+    !!clientId && !!featureId && !!purchaseId && !!professionalId
 
   useEffect(() => {
     setDiet(diet)
@@ -91,8 +92,8 @@ export function DietComponent({
         totalCarbohydrates: 0,
       }
 
-      diet?.meals?.map((meal) => {
-        meal.mealItems?.map((item) => {
+      diet?.meals?.map(meal => {
+        meal.mealItems?.map(item => {
           macroTotals.totalCalories += item.calories || 0
           macroTotals.totalProtein += item.protein || 0
           macroTotals.totalFat += item.fat || 0
@@ -104,7 +105,7 @@ export function DietComponent({
     }
 
     const calculatedMacros = calculateTotalMacros()
-    setDiet((prevDiet) => ({
+    setDiet(prevDiet => ({
       ...prevDiet,
       totalCalories: calculatedMacros.totalCalories,
       totalProtein: calculatedMacros.totalProtein,
@@ -113,7 +114,7 @@ export function DietComponent({
     }))
   }, [diet])
 
-  const mealsForDay = diet.meals?.filter((meal) => meal.day === selectedDay) || []
+  const mealsForDay = diet.meals?.filter(meal => meal.day === selectedDay) || []
 
   const sortedMeals = [...mealsForDay].sort((a, b) => {
     return a.hour?.localeCompare(b.hour!)
@@ -127,9 +128,10 @@ export function DietComponent({
     ? Math.min(100, (totalCaloriesConsumed / diet.totalCalories) * 100)
     : 0
 
-  const completedMeals = sortedMeals.filter((meal) => meal.isCompleted).length
+  const completedMeals = sortedMeals.filter(meal => meal.isCompleted).length
   const totalMeals = sortedMeals.length
-  const completionPercentage = totalMeals > 0 ? (completedMeals / totalMeals) * 100 : 0
+  const completionPercentage =
+    totalMeals > 0 ? (completedMeals / totalMeals) * 100 : 0
 
   const navigateDay = (direction: 'prev' | 'next') => {
     if (direction === 'prev' && selectedDay > 1) {
@@ -147,7 +149,7 @@ export function DietComponent({
   }
 
   const updateDietMacros = (field: keyof DietType, value: number) => {
-    setDiet((prev) => {
+    setDiet(prev => {
       const updatedDiet = { ...prev, [field]: value }
 
       if (
@@ -173,7 +175,7 @@ export function DietComponent({
 
   const handleAddMeal = (meal: { name: string; mealItems: any[] }) => {
     const newMealId = `meal-${Date.now()}`
-    setDiet((prev) => {
+    setDiet(prev => {
       const newMeal: MealType = {
         id: newMealId,
         name: meal.name,
@@ -200,16 +202,18 @@ export function DietComponent({
   }
 
   const deleteMeal = (mealId: string) => {
-    setDiet((prev) => ({
+    setDiet(prev => ({
       ...prev,
-      meals: prev.meals?.filter((meal) => meal.id !== mealId),
+      meals: prev.meals?.filter(meal => meal.id !== mealId),
     }))
   }
 
   const handleUpdateMeal = (updatedMeal: MealType) => {
-    setDiet((prev) => {
+    setDiet(prev => {
       const updatedMeals =
-        prev.meals?.map((meal) => (meal.id === updatedMeal.id ? updatedMeal : meal)) || []
+        prev.meals?.map(meal =>
+          meal.id === updatedMeal.id ? updatedMeal : meal
+        ) || []
 
       return {
         ...prev,
@@ -230,7 +234,7 @@ export function DietComponent({
         totalFat: diet.totalFat,
         isCurrent: diet.isCurrent,
         meals:
-          diet.meals?.map((meal) => ({
+          diet.meals?.map(meal => ({
             name: meal.name,
             mealType: meal.mealType,
             calories: meal.calories,
@@ -278,7 +282,10 @@ export function DietComponent({
           <ClientTasksCard tasks={user?.tasks} taskType="DIET" />
         )}
         {isProfessionalMode && (
-          <IsProfessionalComponentCard featureId={featureId} clientId={clientId} />
+          <IsProfessionalComponentCard
+            featureId={featureId}
+            clientId={clientId}
+          />
         )}
         <CardHeader>
           <div className="flex items-center justify-between">
@@ -290,8 +297,11 @@ export function DietComponent({
                     <Input
                       type="number"
                       value={diet.weekNumber || 1}
-                      onChange={(e) => {
-                        updateDietMacros('weekNumber', Number.parseInt(e.target.value))
+                      onChange={e => {
+                        updateDietMacros(
+                          'weekNumber',
+                          Number.parseInt(e.target.value)
+                        )
                       }}
                       className="w-20 h-8 inline-block"
                     />
@@ -364,7 +374,9 @@ export function DietComponent({
                 </Button>
               </div>
             </div>
-            <CardDescription>Your meal plan for day {selectedDay}</CardDescription>
+            <CardDescription>
+              Your meal plan for day {selectedDay}
+            </CardDescription>
 
             <div className="mt-4 space-y-1">
               <div className="flex items-center justify-between">
@@ -423,7 +435,7 @@ export function DietComponent({
 
             {sortedMeals.length > 0 ? (
               <div className="space-y-4">
-                {sortedMeals.map((meal) => (
+                {sortedMeals.map(meal => (
                   <MealComponent
                     key={meal.id}
                     meal={meal}
@@ -441,7 +453,11 @@ export function DietComponent({
                     There are no meals scheduled for day {selectedDay}.
                   </p>
                   {isEditing && !showAddMealForm && (
-                    <Button variant="outline" onClick={addNewMeal} className="mt-4">
+                    <Button
+                      variant="outline"
+                      onClick={addNewMeal}
+                      className="mt-4"
+                    >
                       <Plus className="mr-2 h-4 w-4" />
                       Add Meal
                     </Button>

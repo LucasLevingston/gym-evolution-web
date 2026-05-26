@@ -3,8 +3,16 @@ import { Plan } from './PlanType'
 import { Relationship } from './RelationshipType'
 import { UserType } from './userType'
 
-export type paymentStatusType = 'PENDING' | 'COMPLETED' | 'CANCELLED' | 'REFUNDED'
-export type purchaseStatusType = 'WAITINGPAYMENT' | 'ACTIVE' | 'COMPLETED' | 'CANCELLED'
+export type paymentStatusType =
+  | 'PENDING'
+  | 'COMPLETED'
+  | 'CANCELLED'
+  | 'REFUNDED'
+export type purchaseStatusType =
+  | 'WAITINGPAYMENT'
+  | 'ACTIVE'
+  | 'COMPLETED'
+  | 'CANCELLED'
 
 export interface Purchase {
   id: string

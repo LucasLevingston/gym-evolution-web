@@ -2,7 +2,8 @@
 
 import type React from 'react'
 
-import { useState, useEffect } from 'react'
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
 import {
   Card,
   CardContent,
@@ -10,28 +11,17 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card'
-import { Badge } from '@/components/ui/badge'
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import {
-  Edit,
-  Trash2,
-  Plus,
-  Clock,
-  ChevronDown,
-  ChevronUp,
-  RefreshCw,
-  Check,
-  CheckCircle2,
-} from 'lucide-react'
-import type { MealType, MealItemType } from '@/types/DietType'
-import { calculateCalories } from '@/lib/utils/calculateCalories'
-import { MealItemForm, type AddMealItemFormValues } from './Forms/AddMealItemForm'
 import {
   Collapsible,
   CollapsibleContent,
   CollapsibleTrigger,
 } from '@/components/ui/collapsible'
+import { Input } from '@/components/ui/input'
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from '@/components/ui/popover'
 import {
   Select,
   SelectContent,
@@ -39,8 +29,25 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { cn } from '@/lib/utils'
+import { calculateCalories } from '@/lib/utils/calculateCalories'
+import type { MealItemType, MealType } from '@/types/DietType'
+import {
+  Check,
+  CheckCircle2,
+  ChevronDown,
+  ChevronUp,
+  Clock,
+  Edit,
+  Plus,
+  RefreshCw,
+  Trash2,
+} from 'lucide-react'
+import { useEffect, useState } from 'react'
+import {
+  type AddMealItemFormValues,
+  MealItemForm,
+} from './Forms/AddMealItemForm'
 
 interface MealComponentProps {
   meal: MealType
@@ -68,7 +75,9 @@ export function MealComponent({
   const [isEditing, setIsEditing] = useState<boolean>(!readOnly)
   const [editingItemId, setEditingItemId] = useState<string | null>(null)
   const [showAddMealItemForm, setShowAddMealItemForm] = useState<boolean>(false)
-  const [expandedItems, setExpandedItems] = useState<Record<string, boolean>>({})
+  const [expandedItems, setExpandedItems] = useState<Record<string, boolean>>(
+    {}
+  )
   const [customName, setCustomName] = useState<boolean>(
     !DEFAULT_MEAL_NAMES.includes(initialMeal.name)
   )
@@ -96,7 +105,10 @@ export function MealComponent({
     const items = meal.mealItems || []
     const calories = items.reduce((sum, item) => sum + (item.calories || 0), 0)
     const protein = items.reduce((sum, item) => sum + (item.protein || 0), 0)
-    const carbs = items.reduce((sum, item) => sum + (item.carbohydrates || 0), 0)
+    const carbs = items.reduce(
+      (sum, item) => sum + (item.carbohydrates || 0),
+      0
+    )
     const fat = items.reduce((sum, item) => sum + (item.fat || 0), 0)
 
     const updatedMeal = {
@@ -133,9 +145,11 @@ export function MealComponent({
       fat: formValues.fat,
       isCompleted: false,
       substitutions:
-        substitutions?.map((sub) => ({
+        substitutions?.map(sub => ({
           ...sub,
-          id: sub.id || `sub-${Date.now()}-${Math.random().toString(36).substring(2, 9)}`,
+          id:
+            sub.id ||
+            `sub-${Date.now()}-${Math.random().toString(36).substring(2, 9)}`,
           isSubstitution: true,
           originalItemId: newItemId,
         })) || [],
@@ -154,8 +168,14 @@ export function MealComponent({
     // Recalculate meal totals after adding the item
     const finalMeal = {
       ...updatedMeal,
-      calories: updatedMealItems.reduce((sum, item) => sum + (item.calories || 0), 0),
-      protein: updatedMealItems.reduce((sum, item) => sum + (item.protein || 0), 0),
+      calories: updatedMealItems.reduce(
+        (sum, item) => sum + (item.calories || 0),
+        0
+      ),
+      protein: updatedMealItems.reduce(
+        (sum, item) => sum + (item.protein || 0),
+        0
+      ),
       carbohydrates: updatedMealItems.reduce(
         (sum, item) => sum + (item.carbohydrates || 0),
         0
@@ -177,7 +197,7 @@ export function MealComponent({
       formValues.fat
     )
 
-    const updatedMealItems = meal.mealItems?.map((item) => {
+    const updatedMealItems = meal.mealItems?.map(item => {
       if (item.id === itemId) {
         return {
           ...item,
@@ -189,7 +209,7 @@ export function MealComponent({
           carbohydrates: formValues.carbohydrates,
           fat: formValues.fat,
           substitutions:
-            substitutions?.map((sub) => ({
+            substitutions?.map(sub => ({
               ...sub,
               id:
                 sub.id ||
@@ -218,7 +238,7 @@ export function MealComponent({
   }
 
   const deleteMealItem = (itemId: string) => {
-    const updatedMealItems = meal.mealItems?.filter((item) => item.id !== itemId)
+    const updatedMealItems = meal.mealItems?.filter(item => item.id !== itemId)
 
     const updatedMeal = {
       ...meal,
@@ -231,32 +251,43 @@ export function MealComponent({
     const finalMeal = {
       ...updatedMeal,
       calories:
-        updatedMealItems?.reduce((sum, item) => sum + (item.calories || 0), 0) || 0,
-      protein: updatedMealItems?.reduce((sum, item) => sum + (item.protein || 0), 0) || 0,
+        updatedMealItems?.reduce(
+          (sum, item) => sum + (item.calories || 0),
+          0
+        ) || 0,
+      protein:
+        updatedMealItems?.reduce((sum, item) => sum + (item.protein || 0), 0) ||
+        0,
       carbohydrates:
-        updatedMealItems?.reduce((sum, item) => sum + (item.carbohydrates || 0), 0) || 0,
-      fat: updatedMealItems?.reduce((sum, item) => sum + (item.fat || 0), 0) || 0,
+        updatedMealItems?.reduce(
+          (sum, item) => sum + (item.carbohydrates || 0),
+          0
+        ) || 0,
+      fat:
+        updatedMealItems?.reduce((sum, item) => sum + (item.fat || 0), 0) || 0,
     }
 
     onUpdate?.(finalMeal)
   }
 
   const toggleItemExpanded = (itemId: string) => {
-    setExpandedItems((prev) => ({
+    setExpandedItems(prev => ({
       ...prev,
       [itemId]: !prev[itemId],
     }))
   }
 
   const substituteItem = (originalItemId: string, substitutionId: string) => {
-    const originalItem = meal.mealItems?.find((item) => item.id === originalItemId)
+    const originalItem = meal.mealItems?.find(
+      item => item.id === originalItemId
+    )
     const substitution = originalItem?.substitutions?.find(
-      (sub) => sub.id === substitutionId
+      sub => sub.id === substitutionId
     )
 
     if (!originalItem || !substitution) return
 
-    const updatedMealItems = meal.mealItems?.map((item) => {
+    const updatedMealItems = meal.mealItems?.map(item => {
       if (item.id === originalItemId) {
         // Create a new item based on the substitution but keep the original ID
         return {
@@ -294,7 +325,7 @@ export function MealComponent({
   }
 
   const toggleMealItemCompleted = (itemId: string) => {
-    const updatedMealItems = meal.mealItems?.map((item) => {
+    const updatedMealItems = meal.mealItems?.map(item => {
       if (item.id === itemId) {
         return {
           ...item,
@@ -369,7 +400,8 @@ export function MealComponent({
     <Card
       className={cn(
         'overflow-hidden',
-        meal.isCompleted && 'border-green-500 bg-green-50/30 dark:bg-green-950/10'
+        meal.isCompleted &&
+          'border-green-500 bg-green-50/30 dark:bg-green-950/10'
       )}
     >
       <CardHeader className="p-4">
@@ -386,7 +418,7 @@ export function MealComponent({
                       <SelectValue placeholder="Select meal type" />
                     </SelectTrigger>
                     <SelectContent>
-                      {DEFAULT_MEAL_NAMES.map((name) => (
+                      {DEFAULT_MEAL_NAMES.map(name => (
                         <SelectItem key={name} value={name}>
                           {name}
                         </SelectItem>
@@ -455,7 +487,7 @@ export function MealComponent({
                           '21:00',
                           '22:00',
                           '23:00',
-                        ].map((time) => (
+                        ].map(time => (
                           <Button
                             key={time}
                             variant={tempHour === time ? 'default' : 'outline'}
@@ -471,7 +503,7 @@ export function MealComponent({
                         <Input
                           type="time"
                           value={tempHour}
-                          onChange={(e) => handleTimeChange(e.target.value)}
+                          onChange={e => handleTimeChange(e.target.value)}
                           className="w-24"
                         />
                       </div>
@@ -551,7 +583,9 @@ export function MealComponent({
           <MealItemForm
             mealId={meal.id}
             itemId={editingItemId}
-            existingItem={meal.mealItems?.find((item) => item.id === editingItemId)}
+            existingItem={meal.mealItems?.find(
+              item => item.id === editingItemId
+            )}
             onSubmit={(values, substitutions) =>
               handleUpdateMealItem(editingItemId, values, substitutions)
             }
@@ -573,12 +607,14 @@ export function MealComponent({
 
         {meal.mealItems && meal.mealItems.length > 0 ? (
           <div className="space-y-3">
-            {meal.mealItems.map((item) => (
+            {meal.mealItems.map(item => (
               <Collapsible
                 key={item.id}
                 open={expandedItems[item.id]}
                 onOpenChange={() =>
-                  item.substitutions?.length ? toggleItemExpanded(item.id) : null
+                  item.substitutions?.length
+                    ? toggleItemExpanded(item.id)
+                    : null
                 }
                 className={cn(
                   'bg-muted/30 p-3 rounded-md border',
@@ -595,17 +631,22 @@ export function MealComponent({
                     >
                       {item.name} ({item.quantity} {item.quantityType})
                     </span>
-                    {item.substitutions?.length && item.substitutions?.length > 0 && (
-                      <CollapsibleTrigger asChild>
-                        <Button variant="ghost" size="sm" className="ml-1 p-0 h-6 w-6">
-                          {expandedItems[item.id] ? (
-                            <ChevronUp className="h-4 w-4" />
-                          ) : (
-                            <ChevronDown className="h-4 w-4" />
-                          )}
-                        </Button>
-                      </CollapsibleTrigger>
-                    )}
+                    {item.substitutions?.length &&
+                      item.substitutions?.length > 0 && (
+                        <CollapsibleTrigger asChild>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            className="ml-1 p-0 h-6 w-6"
+                          >
+                            {expandedItems[item.id] ? (
+                              <ChevronUp className="h-4 w-4" />
+                            ) : (
+                              <ChevronDown className="h-4 w-4" />
+                            )}
+                          </Button>
+                        </CollapsibleTrigger>
+                      )}
                   </div>
                   <div className="flex flex-wrap items-center gap-2">
                     <Badge className="bg-[#FF6384] hover:bg-[#FF6384]/80">
@@ -658,42 +699,43 @@ export function MealComponent({
                   </div>
                 </div>
 
-                {item.substitutions?.length && item.substitutions?.length > 0 && (
-                  <CollapsibleContent className="mt-3 space-y-2">
-                    <div className="text-sm font-medium flex items-center">
-                      <RefreshCw className="h-3.5 w-3.5 mr-1.5" />
-                      Substitution Options:
-                    </div>
-                    <div className="pl-2 space-y-2">
-                      {item.substitutions.map((sub) => (
-                        <div
-                          key={sub.id}
-                          className="flex justify-between items-center p-2 bg-background rounded border"
-                        >
-                          <div>
-                            <p className="text-sm font-medium">
-                              {sub.name} ({sub.quantity} {sub.quantityType})
-                            </p>
-                            <div className="text-xs text-muted-foreground">
-                              {sub.calories} cal • {sub.protein}g P • {sub.carbohydrates}g
-                              C • {sub.fat}g F
+                {item.substitutions?.length &&
+                  item.substitutions?.length > 0 && (
+                    <CollapsibleContent className="mt-3 space-y-2">
+                      <div className="text-sm font-medium flex items-center">
+                        <RefreshCw className="h-3.5 w-3.5 mr-1.5" />
+                        Substitution Options:
+                      </div>
+                      <div className="pl-2 space-y-2">
+                        {item.substitutions.map(sub => (
+                          <div
+                            key={sub.id}
+                            className="flex justify-between items-center p-2 bg-background rounded border"
+                          >
+                            <div>
+                              <p className="text-sm font-medium">
+                                {sub.name} ({sub.quantity} {sub.quantityType})
+                              </p>
+                              <div className="text-xs text-muted-foreground">
+                                {sub.calories} cal • {sub.protein}g P •{' '}
+                                {sub.carbohydrates}g C • {sub.fat}g F
+                              </div>
                             </div>
+                            {!readOnly && (
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                onClick={() => substituteItem(item.id, sub.id)}
+                                className="h-7 text-xs"
+                              >
+                                Use Instead
+                              </Button>
+                            )}
                           </div>
-                          {!readOnly && (
-                            <Button
-                              variant="outline"
-                              size="sm"
-                              onClick={() => substituteItem(item.id, sub.id)}
-                              className="h-7 text-xs"
-                            >
-                              Use Instead
-                            </Button>
-                          )}
-                        </div>
-                      ))}
-                    </div>
-                  </CollapsibleContent>
-                )}
+                        ))}
+                      </div>
+                    </CollapsibleContent>
+                  )}
               </Collapsible>
             ))}
           </div>

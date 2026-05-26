@@ -1,3 +1,4 @@
+'use client'
 import {
   Sheet,
   SheetContent,
@@ -6,9 +7,9 @@ import {
   SheetTitle,
   SheetTrigger,
 } from '@/components/ui/sheet'
-import { BsJournalText } from 'react-icons/bs'
 import useUser from '@/hooks/user-hooks'
 import { formatDate } from '@/static'
+import { BsJournalText } from 'react-icons/bs'
 import { Button } from './ui/button'
 
 export default function HistoryButton() {
@@ -28,7 +29,7 @@ export default function HistoryButton() {
             <SheetHeader>
               <SheetTitle className="text-2xl font-bold">History</SheetTitle>
               <div className="max-h-[calc(90vh-100px)] overflow-y-auto">
-                {user?.history.map((eventItem) => (
+                {user?.history.map(eventItem => (
                   <SheetDescription
                     key={eventItem.id}
                     className="mb-4 rounded-lg  p-4 shadow-md transition-all duration-300 ease-in-out hover:shadow-lg border"
@@ -36,7 +37,9 @@ export default function HistoryButton() {
                     <span className=" block text-lg font-semibold">
                       {eventItem.event}
                     </span>
-                    <span className="text-sm">{formatDate(eventItem.date)}</span>
+                    <span className="text-sm">
+                      {formatDate(eventItem.date)}
+                    </span>
                   </SheetDescription>
                 ))}
               </div>

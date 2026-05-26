@@ -1,4 +1,4 @@
-import type React from 'react'
+'use client'
 import {
   Card,
   CardContent,
@@ -6,7 +6,8 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card'
-import { Users, Star, DollarSign, ShoppingBag, TrendingUp } from 'lucide-react'
+import { DollarSign, ShoppingBag, Star, TrendingUp, Users } from 'lucide-react'
+import type React from 'react'
 
 type OverviewProps = {
   data: {
@@ -36,13 +37,13 @@ export default function MetricsOverview({ data }: OverviewProps) {
             title="Avg. Rating"
             value={data.averageRating}
             icon={<Star className="h-4 w-4 text-muted-foreground" />}
-            formatter={(value) => value.toFixed(1)}
+            formatter={value => value.toFixed(1)}
           />
           <MetricCard
             title="Revenue"
             value={data.totalRevenue}
             icon={<DollarSign className="h-4 w-4 text-muted-foreground" />}
-            formatter={(value) => `$${value.toLocaleString()}`}
+            formatter={value => `$${value.toLocaleString()}`}
           />
           <MetricCard
             title="Sales"
@@ -53,7 +54,7 @@ export default function MetricsOverview({ data }: OverviewProps) {
             title="Growth"
             value={data.growthRate}
             icon={<TrendingUp className="h-4 w-4 text-muted-foreground" />}
-            formatter={(value) => `${value}%`}
+            formatter={value => `${value}%`}
           />
         </div>
       </CardContent>

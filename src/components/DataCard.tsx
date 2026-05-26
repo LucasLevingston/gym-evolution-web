@@ -1,11 +1,13 @@
-import type React from 'react'
+'use client'
+
+import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { Button } from '@/components/ui/button'
-import { PencilIcon, CheckIcon } from 'lucide-react'
-import { useState } from 'react'
+import { useNavigate } from '@/hooks/use-navigate'
 import { brazilianStates, capitalizeFirstLetter } from '@/static'
-import { useNavigate } from 'react-router-dom'
+import { CheckIcon, PencilIcon } from 'lucide-react'
+import type React from 'react'
+import { useState } from 'react'
 import {
   Select,
   SelectContent,
@@ -75,13 +77,17 @@ const DataCard: React.FC<DataCardProps> = ({
           {fieldLabel}
         </Label>
         <div className="flex items-center space-x-2">
-          <Select disabled={!editMode[fieldName]} value={value} onValueChange={setValue}>
+          <Select
+            disabled={!editMode[fieldName]}
+            value={value}
+            onValueChange={setValue}
+          >
             <SelectTrigger className="w-full">
               <SelectValue placeholder="Select state" />
             </SelectTrigger>
             <SelectContent>
               <SelectGroup>
-                {brazilianStates.map((state) => (
+                {brazilianStates.map(state => (
                   <SelectItem key={state.value} value={state.value}>
                     {state.label}
                   </SelectItem>
@@ -104,7 +110,9 @@ const DataCard: React.FC<DataCardProps> = ({
           </Button>
         </div>
         {errors[fieldName] && (
-          <p className="mt-1 text-xs text-destructive">{errors[fieldName].message}</p>
+          <p className="mt-1 text-xs text-destructive">
+            {errors[fieldName].message}
+          </p>
         )}
       </div>
     )
@@ -139,7 +147,9 @@ const DataCard: React.FC<DataCardProps> = ({
         </Button>
       </div>
       {errors[fieldName] && (
-        <p className="mt-1 text-xs text-destructive">{errors[fieldName].message}</p>
+        <p className="mt-1 text-xs text-destructive">
+          {errors[fieldName].message}
+        </p>
       )}
     </div>
   )

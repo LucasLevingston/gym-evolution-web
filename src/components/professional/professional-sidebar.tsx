@@ -1,28 +1,31 @@
-import { useState, useEffect } from 'react'
-import { Link, useLocation } from 'react-router-dom'
+'use client'
+
+import { useLocation } from '@/hooks/use-location'
 import {
   BarChart3,
-  Users,
-  FileText,
-  Settings,
   ChevronLeft,
-  LogOut,
-  Menu,
-  CreditCard,
   ClipboardList,
+  CreditCard,
+  FileText,
   Home,
+  LogOut,
   LucideIcon,
+  Menu,
+  Settings,
+  Users,
 } from 'lucide-react'
+import Link from 'next/link'
+import { useEffect, useState } from 'react'
 
-import { cn } from '@/lib/utils'
-import { Button } from '@/components/ui/button'
-import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Badge } from '@/components/ui/badge'
-import useUser from '@/hooks/user-hooks'
+import { Button } from '@/components/ui/button'
+import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet'
 import { useProfessionals } from '@/hooks/professional-hooks'
-import { Task } from '@/types/ProfessionalType'
+import useUser from '@/hooks/user-hooks'
+import { cn } from '@/lib/utils'
 import { getInitials } from '@/lib/utils/getInitias'
+import { Task } from '@/types/ProfessionalType'
 
 interface professionalRouteType {
   title: string
@@ -94,7 +97,9 @@ export function ProfessionalSidebar() {
       try {
         const data = await getTasksByProfessionalId(user.id)
 
-        const pendingTasks = data?.filter(({ status }: Task) => status === 'PENDING')
+        const pendingTasks = data?.filter(
+          ({ status }: Task) => status === 'PENDING'
+        )
         if (pendingTasks && pendingTasks?.length > 0) {
           setPendingTasks(pendingTasks.length)
         }
@@ -133,10 +138,10 @@ export function ProfessionalSidebar() {
               </div>
             </div>
             <nav className="flex-1 p-2 space-y-1 overflow-y-auto">
-              {professionalRoutes.map((route) => (
+              {professionalRoutes.map(route => (
                 <Link
                   key={route.href}
-                  to={route.href}
+                  href={route.href}
                   className={cn(
                     'flex items-center justify-between gap-3 rounded-md px-3 py-2 text-sm font-medium',
                     location.pathname === route.href
@@ -201,7 +206,7 @@ export function ProfessionalSidebar() {
           </Button>
         </div>
         <nav className="flex-1 p-2 space-y-1 overflow-y-auto">
-          {professionalRoutes.map((route) => (
+          {professionalRoutes.map(route => (
             <Link
               key={route.href}
               to={route.href}

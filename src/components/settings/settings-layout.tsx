@@ -1,9 +1,11 @@
+'use client'
 import { Card } from '@/components/ui/card'
-import SettingsSidebar from './settings-sidebar'
 import { ContainerContent, ContainerHeader, ContainerTitle } from '../Container'
-import { Outlet } from 'react-router-dom'
+import SettingsSidebar from './settings-sidebar'
 
-export default function SettingsLayout() {
+export default function SettingsLayout({
+  children,
+}: { children: React.ReactNode }) {
   return (
     <>
       <ContainerHeader>
@@ -14,9 +16,7 @@ export default function SettingsLayout() {
           <aside className="w-64 border-r">
             <SettingsSidebar />
           </aside>
-          <main className="flex-1 p-6">
-            <Outlet />
-          </main>
+          <main className="flex-1 p-6">{children}</main>
         </Card>
       </ContainerContent>
     </>

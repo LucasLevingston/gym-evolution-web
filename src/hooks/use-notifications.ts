@@ -1,58 +1,64 @@
-'use client';
+'use client'
 
-import { useState, useEffect, useCallback } from 'react';
-import type { Notification, CreateNotificationDto } from '@/types/NotificationType';
-import { toast } from 'sonner';
-import api from '@/lib/api';
-import { useUserStore } from '@/store/user-store';
+import api from '@/lib/api'
+import { useUserStore } from '@/store/user-store'
+import type {
+  CreateNotificationDto,
+  Notification,
+} from '@/types/NotificationType'
+import { useCallback, useEffect, useState } from 'react'
+import { toast } from 'sonner'
 
 export const useNotifications = () => {
-  const [notifications, setNotifications] = useState<Notification[]>([]);
-  const [unreadCount, setUnreadCount] = useState<number>(0);
-  const [isLoading, setIsLoading] = useState<boolean>(false);
-  const [error, setError] = useState<string | null>(null);
-  const { user, token } = useUserStore();
+  const [notifications, setNotifications] = useState<Notification[]>([])
+  const [unreadCount, setUnreadCount] = useState<number>(0)
+  const [isLoading, setIsLoading] = useState<boolean>(false)
+  const [error, setError] = useState<string | null>(null)
+  const { user, token } = useUserStore()
 
   const fetchNotifications = useCallback(async () => {
-    if (!user?.id) return;
+    if (!user?.id) return
 
     try {
-      setIsLoading(true);
-      setError(null);
+      setIsLoading(true)
+      setError(null)
 
       const response = await api.get(`/notifications?userId=${user.id}`, {
         headers: {
           Authorization: `Bearer ${token}`,
         },
-      });
+      })
 
       if (!response.data) {
-        throw new Error('Failed to fetch notifications');
+        throw new Error('Failed to fetch notifications')
       }
 
-      setNotifications(response.data);
+      setNotifications(response.data)
       setUnreadCount(
-        response.data.filter((notification: Notification) => !notification.read).length
-      );
+        response.data.filter((notification: Notification) => !notification.read)
+          .length
+      )
     } catch (err) {
-      console.error('Error fetching notifications:', err);
-      setError('Failed to load notifications');
+      console.error('Error fetching notifications:', err)
+      setError('Failed to load notifications')
     } finally {
-      setIsLoading(false);
+      setIsLoading(false)
     }
-  }, [user?.id, token]);
+  }, [user?.id, token])
 
   useEffect(() => {
     if (user?.id) {
-      fetchNotifications();
+      fetchNotifications()
     }
-  }, [user?.id, fetchNotifications]);
+  }, [user?.id, fetchNotifications])
 
-  const addNotification = async (notification: Omit<CreateNotificationDto, 'userId'>) => {
+  const addNotification = async (
+    notification: Omit<CreateNotificationDto, 'userId'>
+  ) => {
     if (!user?.id) {
       // If no userId is provided, just show a toast
-      toast(notification.message);
-      return null;
+      toast(notification.message)
+      return null
     }
 
     try {
@@ -67,25 +73,25 @@ export const useNotifications = () => {
             Authorization: `Bearer ${token}`,
           },
         }
-      );
+      )
 
       if (!response.data) {
-        throw new Error('Failed to create notification');
+        throw new Error('Failed to create notification')
       }
 
-      const newNotification = response.data;
-      setNotifications((prev) => [newNotification, ...prev]);
-      setUnreadCount((prev) => prev + 1);
+      const newNotification = response.data
+      setNotifications(prev => [newNotification, ...prev])
+      setUnreadCount(prev => prev + 1)
 
       // Show toast for new notification
-      toast(notification.message);
+      toast(notification.message)
 
-      return newNotification;
+      return newNotification
     } catch (err) {
-      console.error('Error creating notification:', err);
-      return null;
+      console.error('Error creating notification:', err)
+      return null
     }
-  };
+  }
 
   const markAsRead = async (id: string) => {
     try {
@@ -97,28 +103,30 @@ export const useNotifications = () => {
             Authorization: `Bearer ${token}`,
           },
         }
-      );
+      )
 
       if (!response.data) {
-        throw new Error('Failed to update notification');
+        throw new Error('Failed to update notification')
       }
 
-      setNotifications((prev) =>
-        prev.map((notification) =>
-          notification.id === id ? { ...notification, read: true } : notification
+      setNotifications(prev =>
+        prev.map(notification =>
+          notification.id === id
+            ? { ...notification, read: true }
+            : notification
         )
-      );
+      )
 
-      setUnreadCount((prev) => Math.max(0, prev - 1));
-      return true;
+      setUnreadCount(prev => Math.max(0, prev - 1))
+      return true
     } catch (err) {
-      console.error('Error marking notification as read:', err);
-      return false;
+      console.error('Error marking notification as read:', err)
+      return false
     }
-  };
+  }
 
   const markAllAsRead = async () => {
-    if (!user?.id || notifications.length === 0) return false;
+    if (!user?.id || notifications.length === 0) return false
 
     try {
       const response = await api.patch(
@@ -129,23 +137,23 @@ export const useNotifications = () => {
             Authorization: `Bearer ${token}`,
           },
         }
-      );
+      )
 
       if (!response.data) {
-        throw new Error('Failed to mark all notifications as read');
+        throw new Error('Failed to mark all notifications as read')
       }
 
-      setNotifications((prev) =>
-        prev.map((notification) => ({ ...notification, read: true }))
-      );
+      setNotifications(prev =>
+        prev.map(notification => ({ ...notification, read: true }))
+      )
 
-      setUnreadCount(0);
-      return true;
+      setUnreadCount(0)
+      return true
     } catch (err) {
-      console.error('Error marking all notifications as read:', err);
-      return false;
+      console.error('Error marking all notifications as read:', err)
+      return false
     }
-  };
+  }
 
   const removeNotification = async (id: string) => {
     try {
@@ -153,49 +161,51 @@ export const useNotifications = () => {
         headers: {
           Authorization: `Bearer ${token}`,
         },
-      });
+      })
 
       if (!response.data) {
-        throw new Error('Failed to delete notification');
+        throw new Error('Failed to delete notification')
       }
 
-      const wasUnread = notifications.find((n) => n.id === id)?.read === false;
+      const wasUnread = notifications.find(n => n.id === id)?.read === false
 
-      setNotifications((prev) => prev.filter((notification) => notification.id !== id));
+      setNotifications(prev =>
+        prev.filter(notification => notification.id !== id)
+      )
 
       if (wasUnread) {
-        setUnreadCount((prev) => Math.max(0, prev - 1));
+        setUnreadCount(prev => Math.max(0, prev - 1))
       }
 
-      return true;
+      return true
     } catch (err) {
-      console.error('Error removing notification:', err);
-      return false;
+      console.error('Error removing notification:', err)
+      return false
     }
-  };
+  }
 
   const clearAllNotifications = async () => {
-    if (!user?.id || notifications.length === 0) return false;
+    if (!user?.id || notifications.length === 0) return false
 
     try {
       const response = await api.delete(`/notifications/clear-all/${user.id}`, {
         headers: {
           Authorization: `Bearer ${token}`,
         },
-      });
+      })
 
       if (!response.data) {
-        throw new Error('Failed to clear all notifications');
+        throw new Error('Failed to clear all notifications')
       }
 
-      setNotifications([]);
-      setUnreadCount(0);
-      return true;
+      setNotifications([])
+      setUnreadCount(0)
+      return true
     } catch (err) {
-      console.error('Error clearing all notifications:', err);
-      return false;
+      console.error('Error clearing all notifications:', err)
+      return false
     }
-  };
+  }
 
   return {
     notifications,
@@ -208,5 +218,5 @@ export const useNotifications = () => {
     markAllAsRead,
     removeNotification,
     clearAllNotifications,
-  };
-};
+  }
+}

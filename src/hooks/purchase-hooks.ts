@@ -1,8 +1,8 @@
-import { useState, useCallback } from 'react'
-import { useUserStore } from '@/store/user-store'
-import { toast } from 'sonner'
 import api from '@/lib/api'
+import { useUserStore } from '@/store/user-store'
 import { Purchase } from '@/types/PurchaseType'
+import { useCallback, useState } from 'react'
+import { toast } from 'sonner'
 
 interface PaymentResult {
   purchaseId: string
@@ -36,7 +36,8 @@ export function usePurchases() {
 
         return response.data
       } catch (err: any) {
-        const errorMessage = err.response?.data?.error || 'Falha ao criar compra'
+        const errorMessage =
+          err.response?.data?.error || 'Falha ao criar compra'
         setError(errorMessage)
         toast.error(errorMessage)
         return null
@@ -56,7 +57,8 @@ export function usePurchases() {
 
       return response.data
     } catch (err: any) {
-      const errorMessage = err.response?.data?.error || 'Falha ao buscar compras'
+      const errorMessage =
+        err.response?.data?.error || 'Falha ao buscar compras'
       setError(errorMessage)
       toast.error(errorMessage)
       return []
@@ -65,7 +67,9 @@ export function usePurchases() {
     }
   }, [token])
 
-  const getPurchasesByProfessionalId = useCallback(async (): Promise<Purchase[]> => {
+  const getPurchasesByProfessionalId = useCallback(async (): Promise<
+    Purchase[]
+  > => {
     try {
       setIsLoading(true)
       setError(null)
@@ -75,7 +79,8 @@ export function usePurchases() {
 
       return data
     } catch (err: any) {
-      const errorMessage = err.response?.data?.error || 'Falha ao buscar pagamentos'
+      const errorMessage =
+        err.response?.data?.error || 'Falha ao buscar pagamentos'
       setError(errorMessage)
       toast.error(errorMessage)
       return []
@@ -121,7 +126,8 @@ export function usePurchases() {
 
         return data
       } catch (err: any) {
-        const errorMessage = err.response?.data?.error || 'Falha ao buscar compra'
+        const errorMessage =
+          err.response?.data?.error || 'Falha ao buscar compra'
         setError(errorMessage)
         toast.error(errorMessage)
         return null
@@ -156,11 +162,14 @@ export function usePurchases() {
     ) => {
       try {
         setIsLoading(true)
-        const response = await api.post(`/purchases/${purchaseId}/retry-payment`, {
-          paymentMethod,
-          successUrl,
-          cancelUrl,
-        })
+        const response = await api.post(
+          `/purchases/${purchaseId}/retry-payment`,
+          {
+            paymentMethod,
+            successUrl,
+            cancelUrl,
+          }
+        )
         return response.data
       } catch (error) {
         console.error('Error retrying payment:', error)
@@ -183,7 +192,8 @@ export function usePurchases() {
         toast.success('Reembolso solicitado com sucesso')
         return true
       } catch (err: any) {
-        const errorMessage = err.response?.data?.error || 'Falha ao solicitar reembolso'
+        const errorMessage =
+          err.response?.data?.error || 'Falha ao solicitar reembolso'
         setError(errorMessage)
         toast.error(errorMessage)
         return false

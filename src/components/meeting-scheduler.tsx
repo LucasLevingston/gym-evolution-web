@@ -1,30 +1,30 @@
-'use client';
+'use client'
 
-import { useState, useEffect } from 'react';
-import { Calendar, Clock, Video } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { Calendar as CalendarComponent } from '@/components/ui/calendar';
-import { Label } from '@/components/ui/label';
-import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
-import { Input } from '@/components/ui/input';
-import { Textarea } from '@/components/ui/textarea';
+import { Button } from '@/components/ui/button'
+import { Calendar as CalendarComponent } from '@/components/ui/calendar'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from '@/components/ui/select';
-import { useGoogleCalendar } from '@/hooks/use-google-calendar';
-import { useUser } from '@/hooks/user-hooks';
-import { format } from 'date-fns';
-import { ptBR } from 'date-fns/locale';
+} from '@/components/ui/select'
+import { Textarea } from '@/components/ui/textarea'
+import { useGoogleCalendar } from '@/hooks/use-google-calendar'
+import { useUser } from '@/hooks/user-hooks'
+import { format } from 'date-fns'
+import { ptBR } from 'date-fns/locale'
+import { Calendar, Clock, Video } from 'lucide-react'
+import { useEffect, useState } from 'react'
 
 interface MeetingSchedulerProps {
-  professionalId: string;
-  purchaseId?: string;
-  onScheduled?: (meetingId: string) => void;
-  onCancel?: () => void;
+  professionalId: string
+  purchaseId?: string
+  onScheduled?: (meetingId: string) => void
+  onCancel?: () => void
 }
 
 export function MeetingScheduler({
@@ -33,49 +33,49 @@ export function MeetingScheduler({
   onScheduled,
   onCancel,
 }: MeetingSchedulerProps) {
-  const { user } = useUser();
-  const { isLoading, getAvailability, createMeeting } = useGoogleCalendar();
+  const { user } = useUser()
+  const { isLoading, getAvailability, createMeeting } = useGoogleCalendar()
 
-  const [selectedDate, setSelectedDate] = useState<Date | undefined>(undefined);
-  const [formattedDate, setFormattedDate] = useState<string>('');
+  const [selectedDate, setSelectedDate] = useState<Date | undefined>(undefined)
+  const [formattedDate, setFormattedDate] = useState<string>('')
   const [availableTimeSlots, setAvailableTimeSlots] = useState<
     { start: string; end: string }[]
-  >([]);
-  const [selectedTime, setSelectedTime] = useState<string>('');
-  const [meetingDuration, setMeetingDuration] = useState<string>('30');
-  const [meetingTitle, setMeetingTitle] = useState<string>('');
-  const [meetingDescription, setMeetingDescription] = useState<string>('');
+  >([])
+  const [selectedTime, setSelectedTime] = useState<string>('')
+  const [meetingDuration, setMeetingDuration] = useState<string>('30')
+  const [meetingTitle, setMeetingTitle] = useState<string>('')
+  const [meetingDescription, setMeetingDescription] = useState<string>('')
 
   // Update formatted date when selected date changes
   useEffect(() => {
     if (selectedDate) {
-      setFormattedDate(format(selectedDate, 'yyyy-MM-dd'));
+      setFormattedDate(format(selectedDate, 'yyyy-MM-dd'))
     } else {
-      setFormattedDate('');
+      setFormattedDate('')
     }
-  }, [selectedDate]);
+  }, [selectedDate])
 
   // Fetch available time slots when date changes
   useEffect(() => {
     const fetchAvailability = async () => {
-      if (!formattedDate || !professionalId) return;
+      if (!formattedDate || !professionalId) return
 
-      const slots = await getAvailability(professionalId, formattedDate);
-      setAvailableTimeSlots(slots);
-      setSelectedTime(''); // Reset selected time when date changes
-    };
+      const slots = await getAvailability(professionalId, formattedDate)
+      setAvailableTimeSlots(slots)
+      setSelectedTime('') // Reset selected time when date changes
+    }
 
-    fetchAvailability();
-  }, [formattedDate, professionalId, getAvailability]);
+    fetchAvailability()
+  }, [formattedDate, professionalId, getAvailability])
 
   const handleScheduleMeeting = async () => {
-    if (!selectedDate || !selectedTime || !meetingTitle || !user?.id) return;
+    if (!selectedDate || !selectedTime || !meetingTitle || !user?.id) return
 
     // Calculate start and end times
-    const startTime = new Date(`${formattedDate}T${selectedTime}`);
+    const startTime = new Date(`${formattedDate}T${selectedTime}`)
     const endTime = new Date(
       startTime.getTime() + Number.parseInt(meetingDuration) * 60000
-    );
+    )
 
     const meeting = {
       title: meetingTitle,
@@ -85,14 +85,14 @@ export function MeetingScheduler({
       attendees: [user.email],
       professionalId,
       purchaseId,
-    };
+    }
 
-    const result = await createMeeting(meeting);
+    const result = await createMeeting(meeting)
 
     if (result && onScheduled) {
-      onScheduled(result.id);
+      onScheduled(result.id)
     }
-  };
+  }
 
   return (
     <div className="space-y-6">
@@ -101,7 +101,7 @@ export function MeetingScheduler({
         <Input
           id="meetingTitle"
           value={meetingTitle}
-          onChange={(e) => setMeetingTitle(e.target.value)}
+          onChange={e => setMeetingTitle(e.target.value)}
           placeholder="Ex: Consulta Inicial"
         />
       </div>
@@ -111,7 +111,7 @@ export function MeetingScheduler({
         <Textarea
           id="meetingDescription"
           value={meetingDescription}
-          onChange={(e) => setMeetingDescription(e.target.value)}
+          onChange={e => setMeetingDescription(e.target.value)}
           placeholder="Detalhes sobre o que você gostaria de discutir..."
         />
       </div>
@@ -125,9 +125,9 @@ export function MeetingScheduler({
               selected={selectedDate}
               onSelect={setSelectedDate}
               locale={ptBR}
-              disabled={(date) => {
+              disabled={date => {
                 // Disable past dates
-                return date < new Date(new Date().setHours(0, 0, 0, 0));
+                return date < new Date(new Date().setHours(0, 0, 0, 0))
               }}
               className="mx-auto"
             />
@@ -139,15 +139,24 @@ export function MeetingScheduler({
             <Label>Horário Disponível</Label>
             {selectedDate ? (
               availableTimeSlots.length > 0 ? (
-                <RadioGroup value={selectedTime} onValueChange={setSelectedTime}>
+                <RadioGroup
+                  value={selectedTime}
+                  onValueChange={setSelectedTime}
+                >
                   <div className="grid grid-cols-2 gap-2 max-h-[300px] overflow-y-auto p-1">
                     {availableTimeSlots.map((slot, index) => (
                       <div
                         key={index}
                         className="flex items-center space-x-2 border p-2 rounded"
                       >
-                        <RadioGroupItem value={slot.start} id={`time-${index}`} />
-                        <Label htmlFor={`time-${index}`} className="cursor-pointer">
+                        <RadioGroupItem
+                          value={slot.start}
+                          id={`time-${index}`}
+                        />
+                        <Label
+                          htmlFor={`time-${index}`}
+                          className="cursor-pointer"
+                        >
                           {slot.start} - {slot.end}
                         </Label>
                       </div>
@@ -157,7 +166,7 @@ export function MeetingScheduler({
               ) : isLoading ? (
                 <div className="flex justify-center items-center h-[200px]">
                   <div className="flex flex-col items-center">
-                    <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
+                    <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary" />
                     <p className="mt-2 text-sm text-muted-foreground">
                       Carregando horários...
                     </p>
@@ -213,11 +222,13 @@ export function MeetingScheduler({
 
         <Button
           onClick={handleScheduleMeeting}
-          disabled={isLoading || !selectedDate || !selectedTime || !meetingTitle}
+          disabled={
+            isLoading || !selectedDate || !selectedTime || !meetingTitle
+          }
         >
           {isLoading ? (
             <>
-              <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
+              <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2" />
               Agendando...
             </>
           ) : (
@@ -229,5 +240,5 @@ export function MeetingScheduler({
         </Button>
       </div>
     </div>
-  );
+  )
 }

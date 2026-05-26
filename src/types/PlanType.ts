@@ -1,5 +1,5 @@
-import type { UserType } from './userType'
 import type { Purchase } from './PurchaseType'
+import type { UserType } from './userType'
 
 export enum FeatureType {
   TRAINING_WEEK = 'TRAINING_WEEK',

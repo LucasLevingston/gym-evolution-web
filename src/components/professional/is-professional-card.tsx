@@ -1,5 +1,7 @@
 'use client'
 
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
+import { Badge } from '@/components/ui/badge'
 import {
   Card,
   CardContent,
@@ -7,12 +9,10 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card'
-import { Badge } from '@/components/ui/badge'
-import { ShoppingBag, Calendar, Clock, User, CheckCircle2 } from 'lucide-react'
 import { Separator } from '@/components/ui/separator'
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
-import { getInitials } from '@/lib/utils/getInitias'
 import useUser from '@/hooks/user-hooks'
+import { getInitials } from '@/lib/utils/getInitias'
+import { Calendar, CheckCircle2, Clock, ShoppingBag, User } from 'lucide-react'
 
 interface IsProfessionalComponentCardProps {
   featureId: string
@@ -25,13 +25,15 @@ export function IsProfessionalComponentCard({
 }: IsProfessionalComponentCardProps) {
   const { user } = useUser()
 
-  const purchase = user?.purchases.find((purchase) => {
-    purchase.Plan.features.find((feature) => feature.id === featureId)
+  const purchase = user?.purchases.find(purchase => {
+    purchase.Plan.features.find(feature => feature.id === featureId)
   })
 
-  const feature = purchase?.Plan.features.find((feature) => feature.id === featureId)
+  const feature = purchase?.Plan.features.find(
+    feature => feature.id === featureId
+  )
 
-  const client = user?.clients?.find((client) => client.id === clientId)
+  const client = user?.clients?.find(client => client.id === clientId)
 
   if (!feature) return null
   const formatDate = (date: Date | string) => {
@@ -73,13 +75,17 @@ export function IsProfessionalComponentCard({
     <Card className="mb-6 border-primary/20 bg-gradient-to-r from-primary/5 to-transparent">
       <CardHeader className="pb-3">
         <div className="flex items-center justify-between">
-          <CardTitle className="text-lg font-medium">Professional Diet Plan</CardTitle>
+          <CardTitle className="text-lg font-medium">
+            Professional Diet Plan
+          </CardTitle>
           <Badge variant="outline" className="bg-primary/10 text-primary">
             <ShoppingBag className="mr-1 h-3.5 w-3.5" />
             {planName}
           </Badge>
         </div>
-        <CardDescription>You are creating a diet plan for a client</CardDescription>
+        <CardDescription>
+          You are creating a diet plan for a client
+        </CardDescription>
       </CardHeader>
       <CardContent>
         <div className="grid gap-4 md:grid-cols-2">
@@ -100,7 +106,9 @@ export function IsProfessionalComponentCard({
                 </Avatar>
                 <div>
                   <p className="font-medium">{client.name || 'Client'}</p>
-                  <p className="text-xs text-muted-foreground">{client.email}</p>
+                  <p className="text-xs text-muted-foreground">
+                    {client.email}
+                  </p>
                 </div>
               </div>
             ) : (
@@ -118,14 +126,18 @@ export function IsProfessionalComponentCard({
           </div>
 
           <div className="space-y-3">
-            <h3 className="text-sm font-medium text-muted-foreground">Plan Details</h3>
+            <h3 className="text-sm font-medium text-muted-foreground">
+              Plan Details
+            </h3>
             <div className="space-y-2">
               <div className="flex items-center justify-between text-sm">
                 <div className="flex items-center gap-2">
                   <Calendar className="h-4 w-4 text-muted-foreground" />
                   <span>Created On:</span>
                 </div>
-                <span className="font-medium">{formatDate(feature.createdAt || '')}</span>
+                <span className="font-medium">
+                  {formatDate(feature.createdAt || '')}
+                </span>
               </div>
 
               {expiryDate && (
@@ -135,7 +147,9 @@ export function IsProfessionalComponentCard({
                     <span>Expires On:</span>
                   </div>
                   <div className="flex items-center gap-2">
-                    <span className="font-medium">{formatDate(expiryDate)}</span>
+                    <span className="font-medium">
+                      {formatDate(expiryDate)}
+                    </span>
                     {daysRemaining !== null && (
                       <Badge
                         variant={daysRemaining < 7 ? 'destructive' : 'outline'}
@@ -170,7 +184,9 @@ export function IsProfessionalComponentCard({
               {feature.Plan?.price && (
                 <div className="flex items-center justify-between text-sm">
                   <span>Plan Price:</span>
-                  <span className="font-medium">${feature.Plan.price.toFixed(2)}</span>
+                  <span className="font-medium">
+                    ${feature.Plan.price.toFixed(2)}
+                  </span>
                 </div>
               )}
             </div>

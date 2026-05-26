@@ -1,6 +1,6 @@
-import type { UserType } from '@/types/userType'
-import { useUserStore } from '@/store/user-store'
 import api from '@/lib/api'
+import { useUserStore } from '@/store/user-store'
+import type { UserType } from '@/types/userType'
 import { useEffect } from 'react'
 
 export const useUser = () => {
@@ -141,12 +141,19 @@ export const useUser = () => {
 
   const updateUser = async (updatedUser: Partial<UserType>) => {
     try {
-      if (updatedUser.profilePictureFile && updatedUser.useGooglePicture === undefined) {
+      if (
+        updatedUser.profilePictureFile &&
+        updatedUser.useGooglePicture === undefined
+      ) {
         const formData = new FormData()
 
         Object.entries(updatedUser).map(([key, value]) => {
           if (key !== 'id' && key !== 'profilePictureFile') {
-            if (value !== null && typeof value === 'object' && !(value instanceof File)) {
+            if (
+              value !== null &&
+              typeof value === 'object' &&
+              !(value instanceof File)
+            ) {
               formData.append(key, JSON.stringify(value))
             } else if (value !== undefined) {
               formData.append(key, value as string | Blob)
@@ -168,11 +175,15 @@ export const useUser = () => {
         updateUserStore(data)
         return data
       } else {
-        const { data } = await api.put(`/users/${updatedUser.id}`, updatedUser, {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        })
+        const { data } = await api.put(
+          `/users/${updatedUser.id}`,
+          updatedUser,
+          {
+            headers: {
+              Authorization: `Bearer ${token}`,
+            },
+          }
+        )
         updateUserStore(data)
         return data
       }
@@ -199,7 +210,10 @@ export const useUser = () => {
       throw new Error(error.response.data.message)
     }
   }
-  const resetPassword = async (newPassword: { token: string; password: string }) => {
+  const resetPassword = async (newPassword: {
+    token: string
+    password: string
+  }) => {
     try {
       const { data } = await api.post('/auth/reset-password', newPassword)
       if (!data) {
@@ -236,13 +250,13 @@ export const useUser = () => {
     status: 'PENDING' | 'ACCEPTED' | 'REJECTED'
   }
   const createRelationship = async (data: RelationshipData): Promise<any> => {
-    await new Promise((resolve) => setTimeout(resolve, 500))
+    await new Promise(resolve => setTimeout(resolve, 500))
     console.log('Relationship data:', data)
     return { success: true }
   }
 
   const getRelationships = async (userId: string): Promise<any[]> => {
-    await new Promise((resolve) => setTimeout(resolve, 500))
+    await new Promise(resolve => setTimeout(resolve, 500))
     console.log('Fetching relationships for user ID:', userId)
     return []
   }
@@ -251,7 +265,7 @@ export const useUser = () => {
     relationshipId: string,
     data: { status: 'PENDING' | 'ACCEPTED' | 'REJECTED' }
   ): Promise<void> => {
-    await new Promise((resolve) => setTimeout(resolve, 500))
+    await new Promise(resolve => setTimeout(resolve, 500))
     console.log(`Updating relationship ${relationshipId} with data:`, data)
   }
 

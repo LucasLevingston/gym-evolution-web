@@ -1,3 +1,4 @@
+'use client'
 import {
   Card,
   CardContent,
@@ -6,13 +7,13 @@ import {
   CardTitle,
 } from '@/components/ui/card'
 import {
-  LineChart,
+  CartesianGrid,
   Line,
+  LineChart,
+  ResponsiveContainer,
+  Tooltip,
   XAxis,
   YAxis,
-  CartesianGrid,
-  Tooltip,
-  ResponsiveContainer,
 } from 'recharts'
 
 type FinancialMetricsProps = {
@@ -45,8 +46,12 @@ export default function FinancialMetrics({ data }: FinancialMetricsProps) {
         <div className="space-y-6">
           <div className="grid grid-cols-3 gap-4">
             <div>
-              <p className="text-sm font-medium text-muted-foreground">Total Revenue</p>
-              <p className="text-2xl font-bold">${data.totalRevenue.toLocaleString()}</p>
+              <p className="text-sm font-medium text-muted-foreground">
+                Total Revenue
+              </p>
+              <p className="text-2xl font-bold">
+                ${data.totalRevenue.toLocaleString()}
+              </p>
             </div>
             <div>
               <p className="text-sm font-medium text-muted-foreground">
@@ -75,7 +80,7 @@ export default function FinancialMetrics({ data }: FinancialMetricsProps) {
                 <CartesianGrid strokeDasharray="3 3" vertical={false} />
                 <XAxis dataKey="period" />
                 <YAxis />
-                <Tooltip formatter={(value) => [`$${value}`, 'Revenue']} />
+                <Tooltip formatter={value => [`$${value}`, 'Revenue']} />
                 <Line
                   type="monotone"
                   dataKey="revenue"
@@ -92,8 +97,11 @@ export default function FinancialMetrics({ data }: FinancialMetricsProps) {
               Revenue by Plan Type
             </h4>
             <div className="space-y-2">
-              {data.revenueByPlanType.map((item) => (
-                <div key={item.planType} className="flex items-center justify-between">
+              {data.revenueByPlanType.map(item => (
+                <div
+                  key={item.planType}
+                  className="flex items-center justify-between"
+                >
                   <p className="text-sm">{item.planType}</p>
                   <div className="flex items-center">
                     <div className="h-2 w-32 overflow-hidden rounded-full bg-muted">
@@ -104,7 +112,9 @@ export default function FinancialMetrics({ data }: FinancialMetricsProps) {
                         }}
                       />
                     </div>
-                    <p className="ml-2 text-sm">${item.revenue.toLocaleString()}</p>
+                    <p className="ml-2 text-sm">
+                      ${item.revenue.toLocaleString()}
+                    </p>
                   </div>
                 </div>
               ))}

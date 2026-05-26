@@ -1,7 +1,7 @@
 'use client'
 
-import { useState, useEffect } from 'react'
-import { Calendar, ExternalLink, User, Video } from 'lucide-react'
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
+import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import {
   Card,
@@ -11,12 +11,12 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card'
-import { Badge } from '@/components/ui/badge'
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { useGoogleCalendar } from '@/hooks/use-google-calendar'
+import { getInitials } from '@/lib/utils/getInitias'
 import { format, isToday, isTomorrow } from 'date-fns'
 import { ptBR } from 'date-fns/locale'
-import { getInitials } from '@/lib/utils/getInitias'
+import { Calendar, ExternalLink, User, Video } from 'lucide-react'
+import { useEffect, useState } from 'react'
 import LoadingSpinner from './LoadingSpinner'
 
 interface MeetingDetailsProps {
@@ -25,7 +25,11 @@ interface MeetingDetailsProps {
   onCancel?: () => void
 }
 
-export function MeetingDetails({ meetingId, onEdit, onCancel }: MeetingDetailsProps) {
+export function MeetingDetails({
+  meetingId,
+  onEdit,
+  onCancel,
+}: MeetingDetailsProps) {
   const { isLoading, getMeetingDetails, deleteMeeting } = useGoogleCalendar()
   const [meeting, setMeeting] = useState<any>(null)
   const [cancelLoading, setCancelLoading] = useState(false)
@@ -44,7 +48,10 @@ export function MeetingDetails({ meetingId, onEdit, onCancel }: MeetingDetailsPr
   }, [meetingId, getMeetingDetails])
 
   const handleCancelMeeting = async () => {
-    if (!meetingId || !window.confirm('Tem certeza que deseja cancelar esta reunião?'))
+    if (
+      !meetingId ||
+      !window.confirm('Tem certeza que deseja cancelar esta reunião?')
+    )
       return
 
     setCancelLoading(true)
@@ -71,7 +78,9 @@ export function MeetingDetails({ meetingId, onEdit, onCancel }: MeetingDetailsPr
   const getMeetingDuration = (startTime: string, endTime: string) => {
     const start = new Date(startTime)
     const end = new Date(endTime)
-    const durationMinutes = Math.round((end.getTime() - start.getTime()) / 60000)
+    const durationMinutes = Math.round(
+      (end.getTime() - start.getTime()) / 60000
+    )
 
     if (durationMinutes < 60) {
       return `${durationMinutes} minutos`
@@ -134,7 +143,9 @@ export function MeetingDetails({ meetingId, onEdit, onCancel }: MeetingDetailsPr
         <div className="flex justify-between items-start">
           <div>
             <CardTitle>{meeting.title}</CardTitle>
-            <CardDescription>{formatMeetingDate(meeting.startTime)}</CardDescription>
+            <CardDescription>
+              {formatMeetingDate(meeting.startTime)}
+            </CardDescription>
           </div>
           <Badge
             variant="outline"
@@ -186,11 +197,12 @@ export function MeetingDetails({ meetingId, onEdit, onCancel }: MeetingDetailsPr
                 })}
               </p>
               <p className="text-sm">
-                {format(new Date(meeting.startTime), 'HH:mm', { locale: ptBR })} -
-                {format(new Date(meeting.endTime), ' HH:mm', { locale: ptBR })}
+                {format(new Date(meeting.startTime), 'HH:mm', { locale: ptBR })}{' '}
+                -{format(new Date(meeting.endTime), ' HH:mm', { locale: ptBR })}
               </p>
               <p className="text-xs text-muted-foreground mt-1">
-                Duração: {getMeetingDuration(meeting.startTime, meeting.endTime)}
+                Duração:{' '}
+                {getMeetingDuration(meeting.startTime, meeting.endTime)}
               </p>
             </div>
           </div>
@@ -210,7 +222,8 @@ export function MeetingDetails({ meetingId, onEdit, onCancel }: MeetingDetailsPr
                   <div>
                     <p className="text-sm">{meeting.professional.name}</p>
                     <p className="text-xs text-muted-foreground">
-                      {meeting.professional.specialty || meeting.professional.role}
+                      {meeting.professional.specialty ||
+                        meeting.professional.role}
                     </p>
                   </div>
                 </div>

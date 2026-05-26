@@ -1,18 +1,19 @@
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+'use client'
+import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Progress } from '@/components/ui/progress'
 import { Separator } from '@/components/ui/separator'
-import { Badge } from '@/components/ui/badge'
+import type { TrainingWeekFormData } from '@/schemas/trainingWeekSchema'
+import { format } from 'date-fns'
 import {
+  BarChart3,
   Calendar,
   Clock,
   Dumbbell,
   ListChecks,
-  BarChart3,
   StopCircle,
 } from 'lucide-react'
-import type { TrainingWeekFormData } from '@/schemas/trainingWeekSchema'
-import { format } from 'date-fns'
 
 interface TrainingSidebarProps {
   stats: {
@@ -41,7 +42,9 @@ export function TrainingSidebar({
   isCreating = false,
 }: TrainingSidebarProps) {
   const daysProgress =
-    stats.totalDays > 0 ? Math.round((stats.completedDays / stats.totalDays) * 100) : 0
+    stats.totalDays > 0
+      ? Math.round((stats.completedDays / stats.totalDays) * 100)
+      : 0
 
   const exercisesProgress =
     stats.totalExercises > 0
@@ -51,12 +54,12 @@ export function TrainingSidebar({
   const today = new Date().toLocaleDateString('en-US', { weekday: 'long' })
   const todayTrainingDay = trainingWeek.trainingDays
     .map((day, index) => ({ ...day, index }))
-    .find((day) => day.dayOfWeek === today)
+    .find(day => day.dayOfWeek === today)
 
   // Get incomplete days
   const incompleteDays = trainingWeek.trainingDays
     .map((day, index) => ({ ...day, index }))
-    .filter((day) => !day.isCompleted)
+    .filter(day => !day.isCompleted)
 
   return (
     <div className="w-full lg:w-80 space-y-4">
@@ -90,7 +93,9 @@ export function TrainingSidebar({
 
           <div className="pt-2">
             <div className="flex justify-between items-center mb-2">
-              <span className="text-sm font-medium">Week {trainingWeek.weekNumber}</span>
+              <span className="text-sm font-medium">
+                Week {trainingWeek.weekNumber}
+              </span>
               {isCurrentWeek && <Badge className="bg-green-600">Current</Badge>}
             </div>
 
@@ -99,7 +104,8 @@ export function TrainingSidebar({
                 <div className="flex items-center gap-1 mb-1">
                   <Calendar className="h-3 w-3" />
                   <span>
-                    Starts: {format(new Date(trainingWeek.startDate), 'MMM d, yyyy')}
+                    Starts:{' '}
+                    {format(new Date(trainingWeek.startDate), 'MMM d, yyyy')}
                   </span>
                 </div>
               )}
@@ -190,11 +196,18 @@ export function TrainingSidebar({
             {incompleteDays.length > 0 ? (
               <div className="space-y-3">
                 {incompleteDays
-                  .filter((day) => !todayTrainingDay || day.id !== todayTrainingDay.id)
-                  .map((day) => (
-                    <div key={day.id} className="flex justify-between items-center">
+                  .filter(
+                    day => !todayTrainingDay || day.id !== todayTrainingDay.id
+                  )
+                  .map(day => (
+                    <div
+                      key={day.id}
+                      className="flex justify-between items-center"
+                    >
                       <div className="flex flex-col">
-                        <span className="text-sm font-medium">{day.dayOfWeek}</span>
+                        <span className="text-sm font-medium">
+                          {day.dayOfWeek}
+                        </span>
                         <span className="text-xs text-muted-foreground">
                           {day.dayOfWeek} - {day.muscleGroup}
                         </span>

@@ -1,20 +1,23 @@
 'use client'
 
-import { useState, useEffect, useMemo } from 'react'
+import { env } from '@/env'
+import { useQuery } from '@tanstack/react-query'
+import { useEffect, useMemo, useState } from 'react'
 
-// Local exercise database
 export interface Exercise {
   id: string
   name: string
   bodyPart: string
   target: string
   equipment: string
+  gifUrl?: string
   secondaryMuscles?: string[]
+  instructions?: string[]
 }
 
-// Sample exercise data in Portuguese
-const exercisesData: Exercise[] = [
-  // Peito (Chest) exercises
+// ─── Local fallback database ────────────────────────────────────────────────
+
+const localExercises: Exercise[] = [
   {
     id: '0001',
     name: 'Supino Reto',
@@ -31,331 +34,267 @@ const exercisesData: Exercise[] = [
   },
   {
     id: '0003',
-    name: 'Supino Declinado',
-    bodyPart: 'peito',
-    target: 'peitoral inferior',
-    equipment: 'barra',
-  },
-  {
-    id: '0004',
     name: 'Crucifixo com Halteres',
     bodyPart: 'peito',
     target: 'peitoral',
     equipment: 'halteres',
   },
   {
-    id: '0005',
-    name: 'Crossover no Cabo',
-    bodyPart: 'peito',
-    target: 'peitoral',
-    equipment: 'cabo',
-  },
-  {
-    id: '0006',
-    name: 'Flexão de Braço',
-    bodyPart: 'peito',
-    target: 'peitoral',
-    equipment: 'peso corporal',
-  },
-
-  // Costas (Back) exercises
-  {
-    id: '0007',
+    id: '0004',
     name: 'Barra Fixa',
     bodyPart: 'costas',
     target: 'latíssimo',
     equipment: 'peso corporal',
   },
   {
-    id: '0008',
+    id: '0005',
     name: 'Puxada na Frente',
     bodyPart: 'costas',
     target: 'latíssimo',
     equipment: 'cabo',
   },
   {
-    id: '0009',
+    id: '0006',
     name: 'Remada Curvada',
     bodyPart: 'costas',
     target: 'costas superior',
     equipment: 'barra',
   },
   {
-    id: '0010',
-    name: 'Remada Sentada no Cabo',
-    bodyPart: 'costas',
-    target: 'costas média',
-    equipment: 'cabo',
-  },
-  {
-    id: '0011',
+    id: '0007',
     name: 'Levantamento Terra',
     bodyPart: 'costas',
     target: 'lombar',
     equipment: 'barra',
   },
-
-  // Pernas (Legs) exercises
   {
-    id: '0012',
+    id: '0008',
     name: 'Agachamento',
     bodyPart: 'pernas',
     target: 'quadríceps',
     equipment: 'barra',
   },
   {
-    id: '0013',
+    id: '0009',
     name: 'Leg Press',
     bodyPart: 'pernas',
     target: 'quadríceps',
     equipment: 'máquina',
   },
   {
-    id: '0014',
+    id: '0010',
     name: 'Extensão de Pernas',
     bodyPart: 'pernas',
     target: 'quadríceps',
     equipment: 'máquina',
   },
   {
-    id: '0015',
+    id: '0011',
     name: 'Flexão de Pernas',
     bodyPart: 'pernas',
     target: 'isquiotibiais',
     equipment: 'máquina',
   },
   {
-    id: '0016',
+    id: '0012',
     name: 'Elevação de Panturrilha',
     bodyPart: 'pernas',
     target: 'panturrilhas',
     equipment: 'máquina',
   },
-
-  // Ombros (Shoulders) exercises
   {
-    id: '0017',
+    id: '0013',
     name: 'Desenvolvimento com Barra',
     bodyPart: 'ombros',
     target: 'deltoides',
     equipment: 'barra',
   },
   {
-    id: '0018',
+    id: '0014',
     name: 'Elevação Lateral',
     bodyPart: 'ombros',
     target: 'deltoides laterais',
     equipment: 'halteres',
   },
   {
-    id: '0019',
+    id: '0015',
     name: 'Elevação Frontal',
     bodyPart: 'ombros',
     target: 'deltoides anteriores',
     equipment: 'halteres',
   },
   {
-    id: '0020',
-    name: 'Crucifixo Invertido',
-    bodyPart: 'ombros',
-    target: 'deltoides posteriores',
-    equipment: 'halteres',
-  },
-
-  // Braços (Arms) exercises - Bíceps
-  {
-    id: '0021',
+    id: '0016',
     name: 'Rosca Direta',
     bodyPart: 'bíceps',
     target: 'bíceps',
     equipment: 'halteres',
   },
   {
-    id: '0022',
+    id: '0017',
     name: 'Rosca Martelo',
     bodyPart: 'bíceps',
     target: 'bíceps',
     equipment: 'halteres',
   },
   {
-    id: '0023',
+    id: '0018',
     name: 'Rosca Scott',
     bodyPart: 'bíceps',
     target: 'bíceps',
     equipment: 'barra',
   },
   {
-    id: '0024',
-    name: 'Rosca Concentrada',
-    bodyPart: 'bíceps',
-    target: 'bíceps',
-    equipment: 'halteres',
-  },
-
-  // Braços (Arms) exercises - Tríceps
-  {
-    id: '0025',
+    id: '0019',
     name: 'Tríceps Pulley',
     bodyPart: 'tríceps',
     target: 'tríceps',
     equipment: 'cabo',
   },
   {
-    id: '0026',
+    id: '0020',
     name: 'Tríceps Francês',
     bodyPart: 'tríceps',
     target: 'tríceps',
     equipment: 'halteres',
   },
   {
-    id: '0027',
-    name: 'Tríceps Testa',
-    bodyPart: 'tríceps',
-    target: 'tríceps',
-    equipment: 'barra',
-  },
-  {
-    id: '0028',
-    name: 'Mergulho no Banco',
-    bodyPart: 'tríceps',
-    target: 'tríceps',
-    equipment: 'peso corporal',
-  },
-
-  // Abdômen (Core) exercises
-  {
-    id: '0029',
+    id: '0021',
     name: 'Abdominal Tradicional',
     bodyPart: 'abdômen',
     target: 'abdominais',
     equipment: 'peso corporal',
   },
   {
-    id: '0030',
+    id: '0022',
     name: 'Prancha',
     bodyPart: 'abdômen',
     target: 'abdominais',
     equipment: 'peso corporal',
   },
-  {
-    id: '0031',
-    name: 'Rotação Russa',
-    bodyPart: 'abdômen',
-    target: 'oblíquos',
-    equipment: 'peso corporal',
-  },
-  {
-    id: '0032',
-    name: 'Elevação de Pernas',
-    bodyPart: 'abdômen',
-    target: 'abdominais inferiores',
-    equipment: 'peso corporal',
-  },
 ]
 
-// Get all unique body parts for filtering
 export const bodyParts = Array.from(
-  new Set(exercisesData.map((exercise) => exercise.bodyPart))
+  new Set(localExercises.map(e => e.bodyPart))
 )
+
+// ─── ExerciseDB API helpers ──────────────────────────────────────────────────
+
+const RAPIDAPI_HOST = 'exercisedb.p.rapidapi.com'
+const API_BASE = 'https://exercisedb.p.rapidapi.com'
+
+function rapidApiHeaders() {
+  return {
+    'X-RapidAPI-Key': env.NEXT_PUBLIC_RAPIDAPI_KEY,
+    'X-RapidAPI-Host': RAPIDAPI_HOST,
+  }
+}
+
+async function fetchExercisesByBodyPart(bodyPart: string): Promise<Exercise[]> {
+  const res = await fetch(
+    `${API_BASE}/exercises/bodyPart/${encodeURIComponent(bodyPart)}?limit=50`,
+    {
+      headers: rapidApiHeaders(),
+    }
+  )
+  if (!res.ok) throw new Error('ExerciseDB fetch failed')
+  return res.json()
+}
+
+async function searchExercisesByName(name: string): Promise<Exercise[]> {
+  const res = await fetch(
+    `${API_BASE}/exercises/name/${encodeURIComponent(name.toLowerCase())}?limit=20`,
+    {
+      headers: rapidApiHeaders(),
+    }
+  )
+  if (!res.ok) throw new Error('ExerciseDB fetch failed')
+  return res.json()
+}
+
+// ─── Hook ────────────────────────────────────────────────────────────────────
 
 export function useExerciseLibrary(
   initialExerciseName = '',
   muscleGroups: string[] = []
 ) {
-  const [searchTerm, setSearchTerm] = useState<string>(initialExerciseName)
-  const [suggestions, setSuggestions] = useState<Exercise[]>([])
-  const [isSearching, setIsSearching] = useState(false)
-  const [selectedExercise, setSelectedExercise] = useState<Exercise | null>(null)
+  const [searchTerm, setSearchTerm] = useState(initialExerciseName)
+  const [debouncedTerm, setDebouncedTerm] = useState(initialExerciseName)
 
-  // Memoize the parsed muscle muscleGroups to prevent unnecessary re-renders
-  const parsedMuscleGroups = useMemo(() => {
-    if (!muscleGroups || muscleGroups.length === 0) return []
+  const hasApiKey = Boolean(env.NEXT_PUBLIC_RAPIDAPI_KEY)
 
-    // If it's already an array, use it directly
-    if (Array.isArray(muscleGroups)) return muscleGroups
+  useEffect(() => {
+    const t = setTimeout(() => setDebouncedTerm(searchTerm), 300)
+    return () => clearTimeout(t)
+  }, [searchTerm])
 
-    // Otherwise, parse the string
-    return []
-  }, [muscleGroups])
+  const parsedGroups = useMemo(
+    () => (Array.isArray(muscleGroups) ? muscleGroups : []),
+    [muscleGroups]
+  )
 
-  // Search exercises based on name and muscle muscleGroups
-  const searchExercises = (term: string, muscleGroupsInput: string[] = []) => {
-    setIsSearching(true)
+  const apiBodyPart = parsedGroups[0]?.toLowerCase()
 
-    try {
-      // Filter exercises based on muscle muscleGroups first
-      let filteredExercises = [...exercisesData]
+  const { data: apiByBodyPart, isLoading: loadingBodyPart } = useQuery({
+    queryKey: ['exercises', 'bodyPart', apiBodyPart],
+    queryFn: () => fetchExercisesByBodyPart(apiBodyPart ?? ''),
+    enabled: hasApiKey && Boolean(apiBodyPart) && !debouncedTerm,
+    staleTime: 1000 * 60 * 60,
+  })
 
-      if (muscleGroupsInput.length > 0) {
-        filteredExercises = filteredExercises.filter((exercise) =>
-          muscleGroupsInput.some(
-            (muscleGroup) => exercise.bodyPart.toLowerCase() === muscleGroup.toLowerCase()
-          )
-        )
-      }
+  const { data: apiByName, isLoading: loadingName } = useQuery({
+    queryKey: ['exercises', 'name', debouncedTerm],
+    queryFn: () => searchExercisesByName(debouncedTerm),
+    enabled: hasApiKey && debouncedTerm.length >= 2,
+    staleTime: 1000 * 60 * 5,
+  })
 
-      // Then filter by search term if provided
-      if (term && term.length >= 2) {
-        filteredExercises = filteredExercises.filter((exercise) =>
-          exercise.name.toLowerCase().includes(term.toLowerCase())
-        )
-      }
-
-      // Limit to 20 results for better performance
-      const results = filteredExercises.slice(0, 20)
-      setSuggestions(results)
-      return results
-    } catch (err) {
-      console.error('Error searching exercises:', err)
-      setSuggestions([])
+  const suggestions = useMemo(() => {
+    if (hasApiKey) {
+      if (debouncedTerm.length >= 2 && apiByName) return apiByName
+      if (apiBodyPart && apiByBodyPart) return apiByBodyPart
       return []
-    } finally {
-      setIsSearching(false)
     }
-  }
 
-  // Select a specific exercise
+    let pool = debouncedTerm.length >= 2 ? localExercises : [...localExercises]
+
+    if (parsedGroups.length > 0) {
+      pool = pool.filter(e =>
+        parsedGroups.some(g => e.bodyPart.toLowerCase() === g.toLowerCase())
+      )
+    }
+
+    if (debouncedTerm.length >= 2) {
+      pool = pool.filter(e =>
+        e.name.toLowerCase().includes(debouncedTerm.toLowerCase())
+      )
+    }
+
+    return pool.slice(0, 20)
+  }, [
+    hasApiKey,
+    debouncedTerm,
+    apiByName,
+    apiBodyPart,
+    apiByBodyPart,
+    parsedGroups,
+  ])
+
+  const [selectedExercise, setSelectedExercise] = useState<Exercise | null>(
+    null
+  )
+
   const selectExercise = (exercise: Exercise) => {
     setSelectedExercise(exercise)
-    setSuggestions([])
     return exercise
   }
-
-  // Effect to search when search term or muscle muscleGroups change
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      searchExercises(searchTerm, parsedMuscleGroups)
-    }, 300)
-
-    return () => clearTimeout(timer)
-  }, [searchTerm, parsedMuscleGroups])
-
-  // Initial search if an exercise name is provided
-  useEffect(() => {
-    if (initialExerciseName && initialExerciseName.length >= 2) {
-      setSearchTerm(initialExerciseName)
-      searchExercises(initialExerciseName, parsedMuscleGroups)
-
-      // Find the exercise in our data
-      const exercise = exercisesData.find(
-        (ex) => ex.name.toLowerCase() === initialExerciseName.toLowerCase()
-      )
-
-      if (exercise) {
-        setSelectedExercise(exercise)
-      }
-    } else if (parsedMuscleGroups.length > 0) {
-      // If no exercise name but muscle muscleGroups are provided, search by muscle muscleGroups
-      searchExercises('', parsedMuscleGroups)
-    }
-  }, [initialExerciseName, parsedMuscleGroups])
 
   return {
     searchTerm,
     setSearchTerm,
     suggestions,
-    isSearching,
-    searchExercises,
+    isSearching: loadingBodyPart || loadingName,
+    searchExercises: () => {},
     selectExercise,
     selectedExercise,
     bodyParts,

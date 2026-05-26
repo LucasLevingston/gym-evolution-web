@@ -1,12 +1,23 @@
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from './ui/card';
+'use client'
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from './ui/card'
 
 interface FeatureCardProps {
-  icon: React.ReactNode;
-  title: string;
-  description: string;
+  icon: React.ReactNode
+  title: string
+  description: string
 }
 
-const FeatureCard: React.FC<FeatureCardProps> = ({ icon, title, description }) => (
+const FeatureCard: React.FC<FeatureCardProps> = ({
+  icon,
+  title,
+  description,
+}) => (
   <Card>
     <CardHeader>
       <CardTitle className="flex items-center gap-2">
@@ -18,5 +29,5 @@ const FeatureCard: React.FC<FeatureCardProps> = ({ icon, title, description }) =
       <CardDescription>{description}</CardDescription>
     </CardContent>
   </Card>
-);
-export default FeatureCard;
+)
+export default FeatureCard

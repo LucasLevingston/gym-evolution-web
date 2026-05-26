@@ -1,3 +1,5 @@
+'use client'
+import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import {
   Card,
@@ -7,8 +9,6 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card'
-import { Badge } from '@/components/ui/badge'
-import { Link } from 'react-router-dom'
 import {
   AlertCircle,
   ArrowRight,
@@ -17,6 +17,7 @@ import {
   ClipboardList,
   FileText,
 } from 'lucide-react'
+import Link from 'next/link'
 import type { RequiredTask } from './purchase-status-analyzer'
 
 interface RequiredTasksListProps {
@@ -73,7 +74,9 @@ export default function RequiredTasksList({
                     {getPriorityLabel(task.priority)}
                   </Badge>
                 </div>
-                <p className="text-sm text-muted-foreground mt-1">{task.description}</p>
+                <p className="text-sm text-muted-foreground mt-1">
+                  {task.description}
+                </p>
                 {task.dueDate && (
                   <p className="text-sm mt-2 flex items-center">
                     <Calendar className="h-3 w-3 mr-1" />
@@ -87,7 +90,7 @@ export default function RequiredTasksList({
       </CardContent>
       <CardFooter>
         <Button asChild variant="outline" className="w-full">
-          <Link to={sortedTasks[0]?.actionLink || '/purchases'}>
+          <Link href={sortedTasks[0]?.actionLink || '/purchases'}>
             Ver Todas as Compras
             <ArrowRight className="ml-2 h-4 w-4" />
           </Link>

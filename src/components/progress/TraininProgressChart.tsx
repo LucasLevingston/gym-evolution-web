@@ -1,4 +1,4 @@
-import { Bar, BarChart, ResponsiveContainer, XAxis, YAxis } from 'recharts'
+'use client'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import {
   ChartContainer,
@@ -6,6 +6,7 @@ import {
   ChartTooltipContent,
 } from '@/components/ui/chart'
 import { TrainingWeekType } from '@/types/TrainingType'
+import { Bar, BarChart, ResponsiveContainer, XAxis, YAxis } from 'recharts'
 
 interface TrainingProgressChartProps {
   trainingWeeks: TrainingWeekType[]

@@ -1,9 +1,14 @@
 'use client'
 
-import { z } from 'zod'
-import { zodResolver } from '@hookform/resolvers/zod'
-import { useForm } from 'react-hook-form'
+import { FoodSearch } from '@/components/diet/FoodSearch'
 import { Button } from '@/components/ui/button'
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from '@/components/ui/card'
 import {
   Form,
   FormControl,
@@ -12,19 +17,14 @@ import {
   FormLabel,
   FormMessage,
 } from '@/components/ui/form'
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card'
-import { calculateCalories } from '@/lib/utils/calculateCalories'
-import { useEffect, useState } from 'react'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { Plus, X, Edit, Search } from 'lucide-react'
-import { FoodSearch } from '@/components/diet/FoodSearch'
 import type { NutritionData } from '@/hooks/use-meal-item'
+import { calculateCalories } from '@/lib/utils/calculateCalories'
+import { zodResolver } from '@hookform/resolvers/zod'
+import { Edit, Plus, Search, X } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { useForm } from 'react-hook-form'
+import { z } from 'zod'
 
 export interface MealItemType {
   id: string
@@ -67,7 +67,10 @@ interface MealItemFormProps {
   mealId: string
   itemId?: string
   existingItem?: MealItemType
-  onSubmit: (values: AddMealItemFormValues, substitutions?: MealItemType[]) => void
+  onSubmit: (
+    values: AddMealItemFormValues,
+    substitutions?: MealItemType[]
+  ) => void
   onCancel: () => void
   isEditing?: boolean
 }
@@ -82,10 +85,10 @@ export function MealItemForm({
     existingItem?.substitutions || []
   )
   const [activeTab, setActiveTab] = useState<string>('main')
-  const [showSubstitutionForm, setShowSubstitutionForm] = useState<boolean>(false)
-  const [currentSubstitution, setCurrentSubstitution] = useState<MealItemType | null>(
-    null
-  )
+  const [showSubstitutionForm, setShowSubstitutionForm] =
+    useState<boolean>(false)
+  const [currentSubstitution, setCurrentSubstitution] =
+    useState<MealItemType | null>(null)
   const [showFoodSearch, setShowFoodSearch] = useState<boolean>(true)
 
   const mealItemForm = useForm<AddMealItemFormValues>({
@@ -176,13 +179,15 @@ export function MealItemForm({
 
     if (currentSubstitution) {
       // Update existing substitution
-      setSubstitutions((prev) =>
-        prev.map((sub) => (sub.id === currentSubstitution.id ? newSubstitution : sub))
+      setSubstitutions(prev =>
+        prev.map(sub =>
+          sub.id === currentSubstitution.id ? newSubstitution : sub
+        )
       )
       setCurrentSubstitution(null)
     } else {
       // Add new substitution
-      setSubstitutions((prev) => [...prev, newSubstitution])
+      setSubstitutions(prev => [...prev, newSubstitution])
     }
 
     resetSubstitutionForm()
@@ -207,7 +212,7 @@ export function MealItemForm({
   }
 
   const handleDeleteSubstitution = (id: string) => {
-    setSubstitutions((prev) => prev.filter((sub) => sub.id !== id))
+    setSubstitutions(prev => prev.filter(sub => sub.id !== id))
   }
 
   const handleFoodSelect = (nutritionData: NutritionData) => {
@@ -286,7 +291,9 @@ export function MealItemForm({
       <CardHeader className="pb-3">
         <CardTitle>{isEditing ? 'Edit Meal Item' : 'Add Meal Item'}</CardTitle>
         <CardDescription>
-          {isEditing ? 'Update this item in your meal.' : 'Add a new item to this meal.'}
+          {isEditing
+            ? 'Update this item in your meal.'
+            : 'Add a new item to this meal.'}
         </CardDescription>
       </CardHeader>
       <CardContent>
@@ -305,7 +312,10 @@ export function MealItemForm({
 
           <TabsContent value="main">
             <Form {...mealItemForm}>
-              <form onSubmit={handleSubmit(handleFormSubmit)} className="space-y-4">
+              <form
+                onSubmit={handleSubmit(handleFormSubmit)}
+                className="space-y-4"
+              >
                 <Button
                   type="button"
                   variant="outline"
@@ -457,7 +467,9 @@ export function MealItemForm({
                   {substitutionForm.getValues('foodId') && (
                     <Form {...substitutionForm}>
                       <form
-                        onSubmit={handleSubstitutionSubmit(handleAddSubstitution)}
+                        onSubmit={handleSubstitutionSubmit(
+                          handleAddSubstitution
+                        )}
                         className="space-y-4"
                       >
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -557,7 +569,11 @@ export function MealItemForm({
                             <FormLabel>Calculated Calories</FormLabel>
                             <FormControl>
                               <div className="p-2 bg-muted/30 rounded border">
-                                {calculateCalories(subProtein, subCarbohydrates, subFat)}
+                                {calculateCalories(
+                                  subProtein,
+                                  subCarbohydrates,
+                                  subFat
+                                )}
                               </div>
                             </FormControl>
                           </FormItem>
@@ -581,7 +597,8 @@ export function MealItemForm({
                             className="flex-1"
                             disabled={!substitutionForm.getValues('foodId')}
                           >
-                            {currentSubstitution ? 'Update' : 'Add'} Substitution
+                            {currentSubstitution ? 'Update' : 'Add'}{' '}
+                            Substitution
                           </Button>
                         </div>
                       </form>
@@ -604,8 +621,10 @@ export function MealItemForm({
 
               {substitutions.length > 0 ? (
                 <div className="space-y-3 mt-4">
-                  <h3 className="text-sm font-medium">Available Substitutions:</h3>
-                  {substitutions.map((sub) => (
+                  <h3 className="text-sm font-medium">
+                    Available Substitutions:
+                  </h3>
+                  {substitutions.map(sub => (
                     <div
                       key={sub.id}
                       className="flex justify-between items-center p-3 bg-muted/30 rounded-md border"
@@ -613,8 +632,9 @@ export function MealItemForm({
                       <div>
                         <p className="font-medium">{sub.name}</p>
                         <div className="text-sm text-muted-foreground">
-                          {sub.quantity} {sub.quantityType || 'g'} • {sub.calories} cal •
-                          {sub.protein}g P • {sub.carbohydrates}g C • {sub.fat}g F
+                          {sub.quantity} {sub.quantityType || 'g'} •{' '}
+                          {sub.calories} cal •{sub.protein}g P •{' '}
+                          {sub.carbohydrates}g C • {sub.fat}g F
                         </div>
                       </div>
                       <div className="flex gap-2">
@@ -642,7 +662,8 @@ export function MealItemForm({
                 </div>
               ) : (
                 <p className="text-sm text-muted-foreground text-center py-4">
-                  No substitutions added yet. Add some alternatives for this meal item.
+                  No substitutions added yet. Add some alternatives for this
+                  meal item.
                 </p>
               )}
             </div>

@@ -1,8 +1,11 @@
-import type React from 'react'
-import { cn } from '@/lib/utils'
+'use client'
+
 import { Button } from '@/components/ui/button'
-import { UserCircle, Settings, LucideIcon } from 'lucide-react'
-import { Link, useLocation } from 'react-router-dom'
+import { useLocation } from '@/hooks/use-location'
+import { cn } from '@/lib/utils'
+import { LucideIcon, Settings, UserCircle } from 'lucide-react'
+import Link from 'next/link'
+import type React from 'react'
 import { BsGoogle } from 'react-icons/bs'
 import { IconType } from 'react-icons/lib'
 
@@ -32,7 +35,7 @@ const settingsSidebar: React.FC = () => {
 
   return (
     <nav className="flex flex-col space-y-2 p-4">
-      {settingsRoutes.map((item) => (
+      {settingsRoutes.map(item => (
         <Button
           key={item.href}
           asChild
@@ -42,7 +45,7 @@ const settingsSidebar: React.FC = () => {
             location.pathname === item.href && 'bg-muted hover:bg-muted'
           )}
         >
-          <Link to={item.href}>
+          <Link href={item.href}>
             <item.icon className="mr-2 h-4 w-4" />
             {item.title}
           </Link>

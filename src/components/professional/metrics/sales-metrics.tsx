@@ -1,3 +1,4 @@
+'use client'
 import {
   Card,
   CardContent,
@@ -6,16 +7,16 @@ import {
   CardTitle,
 } from '@/components/ui/card'
 import {
-  BarChart,
   Bar,
+  BarChart,
+  CartesianGrid,
+  Cell,
+  Pie,
+  PieChart,
+  ResponsiveContainer,
+  Tooltip,
   XAxis,
   YAxis,
-  CartesianGrid,
-  Tooltip,
-  ResponsiveContainer,
-  PieChart,
-  Pie,
-  Cell,
 } from 'recharts'
 
 type SalesMetricsProps = {
@@ -52,11 +53,15 @@ export default function SalesMetrics({ data }: SalesMetricsProps) {
         <div className="space-y-6">
           <div className="grid grid-cols-3 gap-4">
             <div>
-              <p className="text-sm font-medium text-muted-foreground">Total Sales</p>
+              <p className="text-sm font-medium text-muted-foreground">
+                Total Sales
+              </p>
               <p className="text-2xl font-bold">{data.totalSales}</p>
             </div>
             <div>
-              <p className="text-sm font-medium text-muted-foreground">Conversion Rate</p>
+              <p className="text-sm font-medium text-muted-foreground">
+                Conversion Rate
+              </p>
               <p className="text-2xl font-bold">{data.conversionRate}%</p>
             </div>
             <div>
@@ -100,10 +105,13 @@ export default function SalesMetrics({ data }: SalesMetricsProps) {
                   label={({ plan, sales }) => `${plan}: ${sales}`}
                 >
                   {data.salesByPlan.map((_, index) => (
-                    <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+                    <Cell
+                      key={`cell-${index}`}
+                      fill={COLORS[index % COLORS.length]}
+                    />
                   ))}
                 </Pie>
-                <Tooltip formatter={(value) => [`${value} sales`, 'Count']} />
+                <Tooltip formatter={value => [`${value} sales`, 'Count']} />
               </PieChart>
             </ResponsiveContainer>
           </div>

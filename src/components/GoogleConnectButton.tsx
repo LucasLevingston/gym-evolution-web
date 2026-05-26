@@ -1,16 +1,22 @@
-'use client';
+'use client'
 
-import { useState } from 'react';
-import { Button, type ButtonProps } from '@/components/ui/button';
-import { useGoogleAuth } from '@/hooks/use-google-auth';
-import { LogOut, RefreshCw } from 'lucide-react';
-import { toast } from 'sonner';
+import { Button, type ButtonProps } from '@/components/ui/button'
+import { useGoogleAuth } from '@/hooks/use-google-auth'
+import { LogOut, RefreshCw } from 'lucide-react'
+import { useState } from 'react'
+import { toast } from 'sonner'
 
 interface GoogleConnectButtonProps extends ButtonProps {
-  onSuccess?: () => void;
-  onError?: (error: string) => void;
-  variant?: 'default' | 'outline' | 'secondary' | 'ghost' | 'link' | 'destructive';
-  size?: 'default' | 'sm' | 'lg' | 'icon';
+  onSuccess?: () => void
+  onError?: (error: string) => void
+  variant?:
+    | 'default'
+    | 'outline'
+    | 'secondary'
+    | 'ghost'
+    | 'link'
+    | 'destructive'
+  size?: 'default' | 'sm' | 'lg' | 'icon'
 }
 
 export function GoogleConnectButton({
@@ -21,36 +27,38 @@ export function GoogleConnectButton({
   className,
   ...props
 }: GoogleConnectButtonProps) {
-  const { isConnected, isConnecting, connect, disconnect } = useGoogleAuth();
-  const [isDisconnecting, setIsDisconnecting] = useState(false);
+  const { isConnected, isConnecting, connect, disconnect } = useGoogleAuth()
+  const [isDisconnecting, setIsDisconnecting] = useState(false)
 
   const handleConnect = async () => {
     try {
-      await connect();
+      await connect()
       // Note: Success will be handled after redirect back to the app
     } catch (error) {
       const errorMessage =
-        error instanceof Error ? error.message : 'Failed to connect to Google';
-      toast.error(errorMessage);
-      onError?.(errorMessage);
+        error instanceof Error ? error.message : 'Failed to connect to Google'
+      toast.error(errorMessage)
+      onError?.(errorMessage)
     }
-  };
+  }
 
   const handleDisconnect = async () => {
-    setIsDisconnecting(true);
+    setIsDisconnecting(true)
     try {
-      await disconnect();
-      toast.success('Successfully disconnected from Google Calendar');
-      onSuccess?.();
+      await disconnect()
+      toast.success('Successfully disconnected from Google Calendar')
+      onSuccess?.()
     } catch (error) {
       const errorMessage =
-        error instanceof Error ? error.message : 'Failed to disconnect from Google';
-      toast.error(errorMessage);
-      onError?.(errorMessage);
+        error instanceof Error
+          ? error.message
+          : 'Failed to disconnect from Google'
+      toast.error(errorMessage)
+      onError?.(errorMessage)
     } finally {
-      setIsDisconnecting(false);
+      setIsDisconnecting(false)
     }
-  };
+  }
 
   if (isConnected) {
     return (
@@ -74,7 +82,7 @@ export function GoogleConnectButton({
           </>
         )}
       </Button>
-    );
+    )
   }
 
   return (
@@ -119,5 +127,5 @@ export function GoogleConnectButton({
         </>
       )}
     </Button>
-  );
+  )
 }

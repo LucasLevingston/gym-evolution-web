@@ -1,3 +1,5 @@
+'use client'
+import { Badge } from '@/components/ui/badge'
 import {
   Card,
   CardContent,
@@ -6,10 +8,16 @@ import {
   CardTitle,
 } from '@/components/ui/card'
 import { Progress } from '@/components/ui/progress'
-import { Badge } from '@/components/ui/badge'
-import { PieChart, Pie, Cell, ResponsiveContainer, Legend, Tooltip } from 'recharts'
-import { Dumbbell, Wheat, Droplet, Flame } from 'lucide-react'
 import useUser from '@/hooks/user-hooks'
+import { Droplet, Dumbbell, Flame, Wheat } from 'lucide-react'
+import {
+  Cell,
+  Legend,
+  Pie,
+  PieChart,
+  ResponsiveContainer,
+  Tooltip,
+} from 'recharts'
 
 interface MacroNutrientsCardProps {
   diet: {
@@ -28,12 +36,13 @@ export function MacroNutrientsCard({ diet }: MacroNutrientsCardProps) {
     { name: 'Protein', value: diet.totalProtein || 0, color: '#FF6384' },
     { name: 'Carbs', value: diet.totalCarbohydrates || 0, color: '#36A2EB' },
     { name: 'Fat', value: diet.totalFat || 0, color: '#FFCE56' },
-  ].filter((item) => item.value > 0)
+  ].filter(item => item.value > 0)
 
   const totalMacros = macroData.reduce((sum, item) => sum + item.value, 0)
-  const macroPercentages = macroData.map((item) => ({
+  const macroPercentages = macroData.map(item => ({
     ...item,
-    percentage: totalMacros > 0 ? Math.round((item.value / totalMacros) * 100) : 0,
+    percentage:
+      totalMacros > 0 ? Math.round((item.value / totalMacros) * 100) : 0,
   }))
   const caloriePercentage = bmr ? (diet.totalCalories! / bmr) * 100 : 0
 
@@ -71,14 +80,14 @@ export function MacroNutrientsCard({ diet }: MacroNutrientsCardProps) {
                         />
                       ))}
                     </Pie>
-                    <Tooltip formatter={(value) => `${value}g`} />
+                    <Tooltip formatter={value => `${value}g`} />
                     <Legend />
                   </PieChart>
                 </ResponsiveContainer>
               </div>
 
               <div className="space-y-4">
-                {macroPercentages.map((macro) => (
+                {macroPercentages.map(macro => (
                   <div key={macro.name} className="space-y-1">
                     <div className="flex items-center justify-between">
                       <div className="flex items-center">
@@ -134,7 +143,9 @@ export function MacroNutrientsCard({ diet }: MacroNutrientsCardProps) {
         ) : (
           <div className="flex h-[300px] items-center justify-center text-center">
             <div className="max-w-md space-y-2">
-              <p className="text-muted-foreground">No macronutrient data available</p>
+              <p className="text-muted-foreground">
+                No macronutrient data available
+              </p>
             </div>
           </div>
         )}

@@ -1,35 +1,38 @@
-import { Link, useNavigate } from 'react-router-dom'
+'use client'
+
+import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,
   DropdownMenuContent,
-  DropdownMenuItem,
   DropdownMenuGroup,
+  DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import { Button } from '@/components/ui/button'
+import { useNavigate } from '@/hooks/use-navigate'
+import useUser from '@/hooks/user-hooks'
+import { checkIsProfessional } from '@/lib/utils/checkIsProfessional'
+import { AvatarFallback } from '@radix-ui/react-avatar'
 import {
+  AmpersandIcon,
+  BarChart,
+  DollarSign,
+  Dumbbell,
+  Home,
+  LayoutDashboardIcon,
   LogOut,
   Settings,
-  User,
-  Home,
-  Dumbbell,
-  BarChart,
-  Utensils,
-  DollarSign,
-  AmpersandIcon,
-  LayoutDashboardIcon,
   Star,
+  User,
+  Utensils,
 } from 'lucide-react'
-import useUser from '@/hooks/user-hooks'
+import Link from 'next/link'
 import { toast } from 'sonner'
-import { ModeToggle } from './toggle/ModeToggle'
 import logoDivision from '../assets/logo.png'
 import { NotificationDropdown } from './notifications/NotificationDropdown'
+import { ModeToggle } from './toggle/ModeToggle'
 import { Avatar, AvatarImage } from './ui/avatar'
-import { AvatarFallback } from '@radix-ui/react-avatar'
-import { checkIsProfessional } from '@/lib/utils/checkIsProfessional'
 
 export default function Header() {
   const { logout, user } = useUser()
@@ -46,30 +49,41 @@ export default function Header() {
   return (
     <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
       <div className="container flex h-16 items-center justify-between">
-        <Link to="/" className="flex items-center space-x-2">
+        <Link href="/" className="flex items-center space-x-2">
           <img
             src={logoDivision || '/placeholder.svg'}
             alt="GymEvolution Logo"
             width={40}
             height={40}
           />
-          <span className="font-saira-stencil text-xl font-bold">GymEvolution</span>
+          <span className="font-saira-stencil text-xl font-bold">
+            GymEvolution
+          </span>
         </Link>
 
         <nav className="hidden items-center space-x-6 text-sm font-medium md:flex">
-          <Link to="/" className="transition-colors hover:text-foreground/80">
+          <Link href="/" className="transition-colors hover:text-foreground/80">
             Home
           </Link>
           {user && (
             <>
-              <Link to="/training" className="transition-colors hover:text-foreground/80">
+              <Link
+                href="/training"
+                className="transition-colors hover:text-foreground/80"
+              >
                 Workout Week
               </Link>
 
-              <Link to="/progress" className="transition-colors hover:text-foreground/80">
+              <Link
+                href="/progress"
+                className="transition-colors hover:text-foreground/80"
+              >
                 Progress
               </Link>
-              <Link to="/diet" className="transition-colors hover:text-foreground/80">
+              <Link
+                href="/diet"
+                className="transition-colors hover:text-foreground/80"
+              >
                 Diet
               </Link>
               <Link
@@ -96,7 +110,10 @@ export default function Header() {
               <NotificationDropdown />
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <Button variant="ghost" className="relative h-12 w-12 rounded-full">
+                  <Button
+                    variant="ghost"
+                    className="relative h-12 w-12 rounded-full"
+                  >
                     <Avatar className="h-8 w-8 flex items-center justify-center">
                       <AvatarImage
                         src={user.imageUrl}
@@ -111,7 +128,9 @@ export default function Header() {
                 <DropdownMenuContent className="w-56" align="end" forceMount>
                   <DropdownMenuLabel className="font-normal">
                     <div className="flex flex-col space-y-1">
-                      <p className="text-sm font-medium leading-none">{user.name}</p>
+                      <p className="text-sm font-medium leading-none">
+                        {user.name}
+                      </p>
                       <p className="text-xs leading-none text-muted-foreground">
                         {user.email}
                       </p>
@@ -120,31 +139,46 @@ export default function Header() {
                   <DropdownMenuSeparator />
                   <DropdownMenuGroup>
                     <DropdownMenuItem asChild>
-                      <Link to="/profile" className="flex cursor-pointer items-center">
+                      <Link
+                        href="/profile"
+                        className="flex cursor-pointer items-center"
+                      >
                         <User className="mr-2 h-4 w-4" />
                         <span>Profile</span>
                       </Link>
                     </DropdownMenuItem>
                     <DropdownMenuItem asChild>
-                      <Link to="/" className="flex cursor-pointer items-center">
+                      <Link
+                        href="/"
+                        className="flex cursor-pointer items-center"
+                      >
                         <Home className="mr-2 h-4 w-4" />
                         <span>Home</span>
                       </Link>
                     </DropdownMenuItem>
                     <DropdownMenuItem asChild>
-                      <Link to="/training" className="flex cursor-pointer items-center">
+                      <Link
+                        href="/training"
+                        className="flex cursor-pointer items-center"
+                      >
                         <Dumbbell className="mr-2 h-4 w-4" />
                         <span>Workout Week</span>
                       </Link>
                     </DropdownMenuItem>
                     <DropdownMenuItem asChild>
-                      <Link to="/diet" className="flex cursor-pointer items-center">
+                      <Link
+                        href="/diet"
+                        className="flex cursor-pointer items-center"
+                      >
                         <Utensils className="mr-2 h-4 w-4" />
                         <span>Diet</span>
                       </Link>
                     </DropdownMenuItem>
                     <DropdownMenuItem asChild>
-                      <Link to="/progress" className="flex cursor-pointer items-center">
+                      <Link
+                        href="/progress"
+                        className="flex cursor-pointer items-center"
+                      >
                         <BarChart className="mr-2 h-4 w-4" />
                         <span>Progress</span>
                       </Link>
@@ -170,7 +204,10 @@ export default function Header() {
                   {user.role === 'ADMIN' && (
                     <>
                       <DropdownMenuItem asChild>
-                        <Link to="/admin" className="flex cursor-pointer items-center">
+                        <Link
+                          href="/admin"
+                          className="flex cursor-pointer items-center"
+                        >
                           <AmpersandIcon className="mr-2 h-4 w-4" />
                           <span>Admin</span>
                         </Link>
@@ -215,10 +252,10 @@ export default function Header() {
           ) : (
             <div className="flex cursor-pointer items-center space-x-2">
               <Button asChild variant="ghost">
-                <Link to="/login">Log In</Link>
+                <Link href="/login">Log In</Link>
               </Button>
               <Button asChild>
-                <Link to="/register">Sign Up</Link>
+                <Link href="/register">Sign Up</Link>
               </Button>
             </div>
           )}

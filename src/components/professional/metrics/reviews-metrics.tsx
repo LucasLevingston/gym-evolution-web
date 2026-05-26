@@ -1,3 +1,4 @@
+'use client'
 import {
   Card,
   CardContent,
@@ -5,8 +6,15 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card'
-import { PieChart, Pie, Cell, ResponsiveContainer, Legend, Tooltip } from 'recharts'
 import { Star } from 'lucide-react'
+import {
+  Cell,
+  Legend,
+  Pie,
+  PieChart,
+  ResponsiveContainer,
+  Tooltip,
+} from 'recharts'
 
 type ReviewsMetricsProps = {
   data: {
@@ -33,20 +41,26 @@ export default function ReviewsMetrics({ data }: ReviewsMetricsProps) {
     <Card className="col-span-1">
       <CardHeader>
         <CardTitle>Reviews & Feedback</CardTitle>
-        <CardDescription>Client satisfaction and feedback analysis</CardDescription>
+        <CardDescription>
+          Client satisfaction and feedback analysis
+        </CardDescription>
       </CardHeader>
       <CardContent>
         <div className="space-y-6">
           <div className="flex justify-between">
             <div>
-              <p className="text-sm font-medium text-muted-foreground">Average Rating</p>
+              <p className="text-sm font-medium text-muted-foreground">
+                Average Rating
+              </p>
               <div className="flex items-center">
                 <p className="text-2xl font-bold">{data.averageRating}</p>
                 <Star className="ml-1 h-5 w-5 fill-yellow-400 text-yellow-400" />
               </div>
             </div>
             <div>
-              <p className="text-sm font-medium text-muted-foreground">Total Reviews</p>
+              <p className="text-sm font-medium text-muted-foreground">
+                Total Reviews
+              </p>
               <p className="text-2xl font-bold">{data.totalReviews}</p>
             </div>
           </div>
@@ -69,10 +83,13 @@ export default function ReviewsMetrics({ data }: ReviewsMetricsProps) {
                   label={({ rating }) => `${rating}★`}
                 >
                   {data.ratingDistribution.map((entry, index) => (
-                    <Cell key={`cell-${index}`} fill={COLORS[entry.rating - 1]} />
+                    <Cell
+                      key={`cell-${index}`}
+                      fill={COLORS[entry.rating - 1]}
+                    />
                   ))}
                 </Pie>
-                <Tooltip formatter={(value) => [`${value} reviews`, 'Count']} />
+                <Tooltip formatter={value => [`${value} reviews`, 'Count']} />
                 <Legend />
               </PieChart>
             </ResponsiveContainer>
@@ -83,7 +100,7 @@ export default function ReviewsMetrics({ data }: ReviewsMetricsProps) {
               Recent Reviews
             </h4>
             <div className="space-y-3">
-              {data.recentReviews.slice(0, 2).map((review) => (
+              {data.recentReviews.slice(0, 2).map(review => (
                 <div key={review.id} className="rounded-lg border p-3">
                   <div className="flex justify-between">
                     <p className="font-medium">{review.clientName}</p>
@@ -92,8 +109,12 @@ export default function ReviewsMetrics({ data }: ReviewsMetricsProps) {
                       <Star className="h-4 w-4 fill-yellow-400 text-yellow-400" />
                     </div>
                   </div>
-                  <p className="text-sm text-muted-foreground">{review.comment}</p>
-                  <p className="mt-1 text-xs text-muted-foreground">{review.date}</p>
+                  <p className="text-sm text-muted-foreground">
+                    {review.comment}
+                  </p>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    {review.date}
+                  </p>
                 </div>
               ))}
             </div>
