@@ -1,46 +1,89 @@
-# GymEvolution
+# Gym Evolution — Web
 
-**GymEvolution** Se trata de um sistema para evolução na musculação, realacionados a dieta e treino, com gráficos, planilhas de treinos, acompanhamento nutricional e pessoal.
+Frontend for the Gym Evolution fitness platform. Training plan management, diet tracking, body progress charts, professional-student relationships, and subscription plans.
 
-## Tecnologias Utilizadas
+## Stack
 
-![React.js](https://img.shields.io/badge/-React.js-0D1117?style=for-the-badge&logo=react&labelColor=0D1117)&nbsp;</br>
-![Tailwind CSS](https://img.shields.io/badge/-Tailwind%20CSS-0D1117?style=for-the-badge&logo=tailwind-css&labelColor=0D1117)&nbsp;</br>
-![Postman](https://img.shields.io/badge/-Postman-0D1117?style=for-the-badge&logo=Postman&labelColor=0D1117)&nbsp;</br>
-![Node.JS](https://img.shields.io/badge/-Node.JS-0D1117?style=for-the-badge&logo=node.js&labelColor=0D1117&textColor=0D1117)&nbsp;</br>
-![TypeScript](https://img.shields.io/badge/-TypeScript-0D1117?style=for-the-badge&logo=typescript&labelColor=0D1117)&nbsp;</br>
-![Fastify](https://img.shields.io/badge/-Fastify-0D1117?style=for-the-badge&logo=fastify&labelColor=0D1117)&nbsp;</br>
-![Prisma](https://img.shields.io/badge/-Prisma-0D1117?style=for-the-badge&logo=prisma&labelColor=0D1117)&nbsp;</br>
-![SQLite](https://img.shields.io/badge/-SQLite-0D1117?style=for-the-badge&logo=sqlite&labelColor=0D1117)&nbsp;</br>
-![Swagger](https://img.shields.io/badge/-Swagger-0D1117?style=for-the-badge&logo=Swagger&labelColor=0D1117)&nbsp;</br>
-![Zod](https://img.shields.io/badge/-Zod-0D1117?style=for-the-badge&logo=Zod&labelColor=0D1117)&nbsp;</br>
-![Vite](https://img.shields.io/badge/-Vite-0D1117?style=for-the-badge&logo=Vite&labelColor=0D1117)&nbsp;
+| Layer | Tech |
+|-------|------|
+| Framework | Next.js 15 (App Router) |
+| Language | TypeScript |
+| Data fetching | TanStack Query v5 |
+| API codegen | orval (from Swagger → typed hooks) |
+| UI components | shadcn/ui + Radix UI |
+| Styling | Tailwind CSS v3 |
+| Charts | Recharts + Chart.js |
+| Forms | React Hook Form + Zod |
+| State | Zustand |
+| HTTP client | Axios |
+| Linting | Biome + ESLint |
 
+## Getting started
 
-## Funcionalidades
+```bash
+npm install
 
-- **Planilhas de Treino**: Criação e personalização de planilhas de treino, permitindo acompanhar o progresso em diferentes exercícios.
-- **Acompanhamento Nutricional**: Ferramentas para registrar e acompanhar a dieta, com gráficos de evolução de macronutrientes.
-- **Gráficos de Progresso**: Visualização do progresso físico e de desempenho ao longo do tempo, com gráficos detalhados.
-- **Acompanhamento Pessoal**: Registro de metas e acompanhamento personalizado, integrando feedbacks e ajustes de plano de acordo com os resultados.
+# Copy env file and fill in values
+cp .env.example .env.local
 
-### Instalação
-
-1. Faça o clone do projeto
-2. Na pasta `Back-End`, crie um arquivo para armazenar as variáveis de ambiente do projeto com o nome `.env`
-3. Configure as variáveis de ambiente de acordo com o Firebase e utilizando o arquivo `.env.exemple` como exemplo
-4. Após a configuração das variáveis de ambiente, execute:
-
-```
-$ npm install
-$ npm run dev
+npm run dev
+# App at http://localhost:3000
 ```
 
-5. Na pasta `Front-End`, crie um arquivo para armazenar as variáveis de ambiente do projeto com o nome `.env`
-3. Configure as variáveis de ambiente de acordo com o Firebase e utilizando o arquivo `.env.exemple` como exemplo
-4. Após a configuração das variáveis de ambiente, execute:
+## Environment variables
+
+```env
+NEXT_PUBLIC_API_URL=http://localhost:3333
+NEXT_PUBLIC_RAPIDAPI_KEY=your-rapidapi-key
+```
+
+## Scripts
+
+| Command | Description |
+|---------|-------------|
+| `npm run dev` | Start dev server |
+| `npm run build` | Production build |
+| `npm run generate` | Regenerate API types from Swagger (requires API running) |
+| `npm run lint` | Run Biome + ESLint |
+| `npm run type-check` | TypeScript check without emit |
+
+## Generating API types
+
+```bash
+# API must be running at NEXT_PUBLIC_API_URL
+npm run generate
+# Generated files go to src/api/
+```
+
+## Features
+
+- **Training plans** — create weekly training plans, log exercises, track sets/reps
+- **Diet** — manage diet plans, log meals and meal items, track macros
+- **Progress** — body measurements over time with charts
+- **Professionals** — hire nutritionists and personal trainers, schedule meetings
+- **Subscription plans** — purchase plans, manage subscription status
+- **Admin** — user and professional management (admin role)
+- **Notifications** — real-time notifications
+
+## Project structure
 
 ```
-$ npm install
-$ npm run dev
+src/
+├── app/                  # Next.js App Router
+│   ├── (auth)/           # login, register
+│   ├── (protected)/      # student dashboard, training, diet, progress
+│   ├── (admin)/          # admin panel
+│   └── professional/     # professional dashboard
+├── api/                  # generated by orval (do not edit manually)
+├── components/           # shared UI components
+├── hooks/                # custom React hooks
+├── lib/                  # axios instance, query client
+├── schemas/              # Zod schemas
+├── store/                # Zustand stores
+├── types/                # TypeScript types
+└── views/                # page-level components
 ```
+
+## Related
+
+- [gym-evolution-api](https://github.com/LucasLevingston/gym-evolution-api) — Fastify REST API
